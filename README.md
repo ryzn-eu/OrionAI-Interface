@@ -10,7 +10,7 @@ Magicants usa SQLite in Durable Objects. Il percorso pubblico contiene il primo 
 
 ## Verifica
 
-npm test esegue i test su Node 24. Per i test UI servire public/ su localhost e passare l’URL con slash finale a python tests/browser.py. Il test usa Chromium e Playwright con risposte simulate. server.mjs è il server Node alternativo per sviluppo e mantiene il precedente backend opzionale.
+npm test esegue i test su Node 24. Per i test UI servire public/ su localhost e passare l’URL con slash finale a python tests/browser.py. Per verificare le conferme dei comandi sui dispositivi eseguire anche python tests/device_ui.py con lo stesso URL. I test usano Chromium e Playwright con risposte simulate. server.mjs è il server Node alternativo per sviluppo e mantiene il precedente backend opzionale.
 
 ## Orion, prova e crediti
 
