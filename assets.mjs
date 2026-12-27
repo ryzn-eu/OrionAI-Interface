@@ -1,8 +1,9 @@
 import { cpSync, mkdirSync } from "node:fs";
 cpSync("dist/app.js", "dist/orion.js");
 mkdirSync("public", { recursive: true });
+mkdirSync("public/dist", { recursive: true });
 for (const file of [
-  "dist",
+  "dist/orion.js",
   "studio.css",
   "aurora.webp",
   "orion.png",
