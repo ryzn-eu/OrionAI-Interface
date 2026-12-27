@@ -1,0 +1,32 @@
+# Template for a separate, PRIVATE, administrator-only GitHub repository.
+# This does not collect money. Use only after independent payment verification.
+name: Conferma Orion
+on:
+  workflow_dispatch:
+    inputs:
+      reference:
+        description: Riferimento privato della bozza
+        required: true
+        type: string
+      cents:
+        description: Importo verificato in centesimi di euro
+        required: true
+        type: number
+permissions: {}
+jobs:
+  confirm:
+    if: github.event.repository.private && github.ref == 'refs/heads/main'
+    environment: billing-approved
+    runs-on: ubuntu-latest
+    steps:
+      - name: Conferma la bozza già pagata
+        env:
+          REF: ${{ inputs.reference }}
+          CENTS: ${{ inputs.cents }}
+          KEY: ${{ secrets.GITHUB_FULFILLMENT_SECRET }}
+        run: |
+          set -eu
+          test -n "$KEY"
+          jq -n --arg reference "$REF" --argjson cents "$CENTS" '{reference:$reference,cents:$cents}' |
+          curl -fsS --max-time 25 -H 'Content-Type: application/json' -H "Authorization: Bearer $KEY" \
+            --data-binary @- 'https://orionai-interface.dev-ryzn.workers.dev/api/fulfill'

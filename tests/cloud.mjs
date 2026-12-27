@@ -2,6 +2,18 @@ import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import assert from "node:assert/strict";
 import worker, { PublishedApp } from "../worker.mjs";
+import { updateLedger } from "../ledger.mjs";
+function mockAccounts() {
+  const row = {};
+  return {
+    getByName() {
+      return {
+        fetch: async (url, init) =>
+          Response.json(updateLedger(row, JSON.parse(init.body), Date.now())),
+      };
+    },
+  };
+}
 test("Pubblicazione isolata, aggiornamento e ritiro", async () => {
   const db = new DatabaseSync(":memory:");
   const obj = new PublishedApp({
@@ -51,6 +63,7 @@ test("Chat senza chiave personale e fallback", async () => {
   let calls = 0;
   const res = await worker.fetch(request, {
     LIMIT: { limit: () => ({ success: true }) },
+    ACCOUNTS: mockAccounts(),
     AI: {
       run() {
         if (!calls++) throw Error();
@@ -87,6 +100,7 @@ test("Correzione con contesto e interruzione senza generare", async () => {
   const calls = [];
   const env = {
     LIMIT: { limit: () => ({ success: true }) },
+    ACCOUNTS: mockAccounts(),
     AI: {
       run(model, inputs) {
         calls.push(inputs);
@@ -143,6 +157,7 @@ test("Fasi del confronto trasmesse in ordine", async () => {
     }),
     {
       LIMIT: { limit: () => ({ success: true }) },
+      ACCOUNTS: mockAccounts(),
       AI: { run: async () => ({ response: "ok" }) },
     },
   );
@@ -155,4 +170,49 @@ test("Fasi del confronto trasmesse in ordine", async () => {
     ["1/3 · Proposta", "2/3 · Revisione", "3/3 · Sintesi"],
   );
   assert.equal(events.at(-1).result.text, "ok");
+});
+test("Dopo la prova l’API respinge piani inventati e rimborsa una generazione fallita", async (t) => {
+  t.mock.method(Date, "now", () => Date.parse("2027-01-11T08:00:00Z"));
+  const env = {
+    ACCOUNTS: mockAccounts(),
+    LIMIT: { limit: () => ({ success: true }) },
+    INTERACTIVE: { limit: () => ({ success: true }) },
+    AI: {
+      run: async () => {
+        throw Error();
+      },
+    },
+  };
+  const send = (path, input = {}) => {
+    const body = JSON.stringify(input);
+    return worker.fetch(
+      new Request("https://orion-ai.it/api/" + path, {
+        method: "POST",
+        body,
+        headers: {
+          "Content-Length": Buffer.byteLength(body),
+          "Content-Type": "application/json",
+        },
+      }),
+      env,
+    );
+  };
+  const request = {
+    mode: "chat",
+    key: "mostro",
+    plan: "enterprise",
+    trial: true,
+    history: [{ sender: "user", text: "ciao" }],
+  };
+  assert.equal(
+    (await send("codex", { task: "prova", plan: "enterprise" })).status,
+    429,
+  );
+  assert.equal((await send("generate", request)).status, 502);
+  assert.equal((await (await send("usage")).json()).remaining.credits, 30);
+  env.AI.run = async () => ({ response: "ok" });
+  for (let i = 0; i < 5; i++)
+    assert.equal((await send("generate", request)).status, 200);
+  assert.equal((await send("generate", request)).status, 429);
+  assert.equal((await (await send("usage")).json()).remaining.credits, 0);
 });

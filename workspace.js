@@ -237,7 +237,7 @@ export function install({ $, db, getUser, show, close, account, apiOrigin }) {
               free: "Nessuna carta",
               premium: "Incluso in Aura Più",
               plus: "Aura Più · +5 € al mese",
-              enterprise: "Abbonamento separato",
+              enterprise: "Include Plus · acquisto separato",
             }[sku],
           ),
         );
@@ -406,8 +406,10 @@ export function install({ $, db, getUser, show, close, account, apiOrigin }) {
     add(
       "GitHub",
       Github,
-      "Lettura pubblica",
-      "Importa un file HTML da un repository pubblico. Il progetto originale rimane invariato.",
+      usage?.github ? usage.github.repo : "Lettura pubblica",
+      usage?.github
+        ? "Apri il file autorizzato per il tuo account o importa una pagina pubblica."
+        : "Importa un file HTML pubblico. Per i repository privati occorre collegare il tuo ID Orion.",
       "Importa",
       () => workspace("github"),
     );
@@ -965,6 +967,52 @@ export function install({ $, db, getUser, show, close, account, apiOrigin }) {
       disconnect();
       replace(await file.text());
     };
+    const repository = usage?.github;
+    if (repository) {
+      let sha;
+      const dest =
+        repository.repo + " / " + repository.branch + " / " + repository.path;
+      imports.append(
+        el("small", null, dest),
+        action(
+          "Apri file collegato",
+          wrap(async (signal) => {
+            const data = await api("github", { action: "read" }, null, signal);
+            disconnect();
+            replace(data.html);
+            sha = data.sha;
+            notice.textContent = "Aperto " + dest;
+          }),
+          Github,
+        ),
+      );
+      if (repository.write)
+        imports.append(
+          action(
+            "Salva su GitHub",
+            wrap(async (signal) => {
+              if (!sha) throw Error("Apri prima il file collegato.");
+              if (
+                !confirm(
+                  "Confermi un commit che sostituisce il contenuto di " +
+                    dest +
+                    "?",
+                )
+              )
+                return;
+              const result = await api(
+                "github",
+                { action: "commit", html: editor.value, sha, confirm: true },
+                null,
+                signal,
+              );
+              sha = result.sha;
+              notice.textContent = "Commit salvato · " + sha.slice(0, 8);
+            }),
+            Upload,
+          ),
+        );
+    }
     imports.open = start === "github";
     const archive = el("details", "quota");
     archive.append(

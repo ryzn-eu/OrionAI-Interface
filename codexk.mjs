@@ -209,7 +209,8 @@ export async function remoteAction(d, env, account) {
         403,
         "Le prove automatiche sono disponibili solo nei progetti web.",
       );
-    const existing = d.action==="open"?null:await account.send({ action: "native" });
+    const existing =
+      d.action === "open" ? null : await account.send({ action: "native" });
     if (
       d.action !== "open" &&
       (!existing.ticket ||

@@ -1,3 +1,4 @@
+import { exchange } from "./github.mjs";
 import { accountRequest, fulfill, permit, resolveAccount } from "./billing.mjs";
 import { buildProject, remoteAction } from "./codexk.mjs";
 export { AccountLedger } from "./ledger.mjs";
@@ -180,6 +181,7 @@ const router = {
         "/api/usage",
         "/api/aura",
         "/api/checkout",
+        "/api/github",
         "/api/fulfill",
         "/api/codex",
         "/api/desktop",
@@ -215,6 +217,8 @@ const router = {
       const data = await req.json();
       if (!data || typeof data !== "object" || Array.isArray(data))
         return reply(400);
+      if (path === "/api/github")
+        return reply(200, await exchange(req, env, data));
       if (path === "/api/fulfill")
         return reply(200, await fulfill(req, data, env));
       if (["/api/usage", "/api/aura", "/api/checkout"].includes(path))

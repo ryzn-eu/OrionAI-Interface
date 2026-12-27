@@ -1,3 +1,4 @@
+import { githubProject } from "./github.mjs";
 import { identity } from "./identity.mjs";
 import { verifyAura } from "./aura.mjs";
 import { accountName, ledger } from "./ledger.mjs";
@@ -67,13 +68,23 @@ export async function accountRequest(path, data, req, env) {
   return {
     ...(await send({ action: "read" })),
     signedIn: !!user,
+    github: githubProject(env, user),
     devices: Object.keys(devices(env, user)),
   };
 }
 export function devices(env, user) {
   if (!env.DEVICE_SESSIONS || !user) return {};
   const entries = JSON.parse(env.DEVICE_SESSIONS);
-  return Object.hasOwn(entries, user.uid) ? entries[user.uid] : {};
+  const assigned = Object.hasOwn(entries, user.uid) ? entries[user.uid] : {};
+  return Object.fromEntries(
+    Object.entries(assigned).filter(
+      ([k, v]) =>
+        ["linux", "nativeAndroid", "nativeIOS"].includes(k) &&
+        v.url?.startsWith("https://") &&
+        v.token &&
+        Date.parse(v.expires) > Date.now(),
+    ),
+  );
 }
 export async function permit(req, env, data, known) {
   // No daily deductions during the open trial. Rate limiting is still applied.

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { trialEnd, cost, plans, priceFor } from "../plans.js";
 import { updateLedger, dayOf, accountState } from "../ledger.mjs";
 import { validateLicense, verifyAura } from "../aura.mjs";
-import { fulfill, permit } from "../billing.mjs";
+import { fulfill } from "../billing.mjs";
 import { remoteAction } from "../codexk.mjs";
 const start = Date.parse("2027-01-09T23:00:00Z");
 const user = { uid: "id", email: "test@example.org" };

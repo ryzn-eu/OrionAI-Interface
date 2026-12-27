@@ -11,3 +11,27 @@ Magicants usa SQLite in Durable Objects. Il percorso pubblico contiene il primo 
 ## Verifica
 
 npm test esegue i test su Node 24. Per i test UI servire public/ su localhost e passare l’URL con slash finale a python tests/browser.py. Il test usa Chromium e Playwright con risposte simulate. server.mjs è il server Node alternativo per sviluppo e mantiene il precedente backend opzionale.
+
+## Orion, prova e crediti
+
+Le sezioni pubbliche sono [Piani e crediti](https://orion-ai.it/#prezzi), [CodexK](https://orion-ai.it/#codexk) e [Plugin](https://orion-ai.it/#plugin). Il frontend GitHub Pages interroga il Worker. La copia workers.dev accede direttamente alle stesse API.
+
+La prova termina il 10 gennaio 2027 alle ore 00:00 di Roma. Non genera alcun acquisto. Durante la prova le quote di piano sono sospese, i limiti Cloudflare restano attivi. Dopo la scadenza il Worker calcola i costi in plans.js e applica i limiti nel Durable Object AccountLedger. Gli utenti autenticati usano il proprio UID Firebase verificato, gli ospiti condividono la quota per indirizzo IP. Una richiesta prenota la quota prima dell’elaborazione. Il Worker rilascia la prenotazione in caso di errore. Le prenotazioni rimaste aperte scadono dopo 15 minuti. Il saldo giornaliero viene ricalcolato alla prima richiesta del nuovo giorno. I crediti extra Infinity sono separati.
+
+Per Aura Più, accedere con Google e scegliere l’origine e il codice di licenza. Il Worker consulta il singolo record licenses_v2 di Horizon ID o Horizon Global. Richiede una licenza attiva, corrispondenza dell’email verificata e UID dell’emittente stabile. La verifica si rinnova dopo 15 minuti alla prima richiesta pertinente. In caso di registri protetti servono credenziali di sola lettura lato server, AURA_ID_READ_TOKEN o AURA_GLOBAL_READ_TOKEN. Prevedere la rotazione se i token hanno durata limitata. Prima della vendita verificare che solo l’emittente autorizzato possa convalidare i record. Non rendere i registri pubblici. La preattivazione non costituisce un abbonamento.
+
+Il checkout salva solo una bozza privata per 30 minuti. Prezzi in centesimi di euro. Il file ops/confirm-payment.yml.example è un modello inattivo per un repository amministrativo privato con ambiente GitHub protetto e revisione obbligatoria. GitHub Actions può confermare una bozza dopo verifica indipendente dell’incasso. Non raccoglie pagamenti. Lasciare GITHUB_FULFILLMENT_SECRET non impostato finché non è pronto il sistema di incasso. La conferma richiede lo stesso segreto protetto su Worker e Actions, un riferimento valido e l’importo esatto. Le bozze non sono confermabili durante la prova. Una conferma abilita 30 giorni o un pacchetto da dieci richieste extra. Nessun rinnovo automatico.
+
+## Ambiente CodexK
+
+CodexK modifica una pagina HTML autonoma fino a 65.000 caratteri. Salva una bozza locale e la versione precedente. L’archivio Firebase opzionale usa users/UID/codexDraft. Impostare regole Firebase che consentano l’accesso solo al proprietario. Prima di inviare un progetto all’agente rimuovere chiavi o dati personali. Le prove con agente possono inviare testo e nomi dei controlli della pagina a Workers AI.
+
+Il binding BROWSER esegue Chromium in isolamento, senza accesso di rete dal progetto. I tre profili verificano avvio ed eventuale scorrimento orizzontale a 1280×800, 412×915 e 390×844. In caso di problemi il generatore può effettuare una correzione e riprovare. Remoto apre una sessione interattiva a fotogrammi, con scadenza dopo 90 secondi di inattività. Test con agente esegue fino a quattro azioni per incarico nella pagina isolata. I clic e il testo manuali sono disponibili anche sui dispositivi esterni configurati.
+
+Per i connettori facoltativi usare solo segreti Cloudflare. Non salvare i valori nel repository, nel browser o nelle variabili pubbliche.
+
+* GITHUB_WORKSPACES è una mappa JSON indicizzata per UID Orion. Ogni voce contiene repo (proprietario/repository), branch, path (file .html), token e write (booleano). Utilizzare token a scadenza con permessi Contents sul solo repository necessario. Abilitare la scrittura solo per un ramo di lavoro dedicato. L’utente deve aprire il file e confermare il commit. GitHub verifica la versione originale, evitando sovrascritture concorrenti.
+* DEVICE_SESSIONS è una mappa JSON indicizzata per UID Orion, poi per linux, nativeAndroid o nativeIOS. Ogni sessione contiene url HTTPS completo del gateway WebDriver /session/ID senza slash finale, token Bearer ed expires in formato ISO. Occorrono dispositivi isolati già predisposti, per esempio un desktop con driver compatibile W3C, Android con Appium o un simulatore iOS su macOS con XCUITest. Il gateway deve limitare ogni token alla propria sessione ed eliminarla alla scadenza. La UI invia comandi manuali W3C per tap, tasti, scorrimento e screenshot. Non ospita VM o macOS nel Worker.
+* Le API integrate usano il Worker e il Firebase di Orion. I plugin non concedono accesso amministrativo generale agli account. L’importazione di file HTML pubblici da GitHub non richiede token.
+
+Dopo l’aggiornamento eseguire npm test e npm run build. In una copia pulita, npx wrangler deploy --dry-run verifica i binding senza pubblicare. I test unitari usano fixture per licenze e pagamenti.
