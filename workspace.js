@@ -80,7 +80,7 @@ export function install({ $, db, getUser, show, close, account, apiOrigin }) {
     cleanup = null;
   }
   modal.addEventListener("close", () => {
-    if (!modal.open) dispose();
+    if (!modal.open && !$("codexPanel")) dispose();
   });
   function open(name, cls) {
     dispose();
@@ -162,7 +162,7 @@ export function install({ $, db, getUser, show, close, account, apiOrigin }) {
       el(
         "p",
         null,
-        "Flash 1 · Advance 2 · Pime 4 · Magicants 6 · Immagine 8 · Video 30 quando disponibile. Confronto costa tre volte il modello scelto. Infinity e CodexK hanno quote separate. Ogni incarico CodexK, prova con agente o apertura remota vale un utilizzo. I comandi manuali nella sessione sono inclusi. Le quote si rinnovano alle 00:00 di Roma. Per gli ospiti il conteggio è condiviso sulla rete. Restano i limiti tecnici del servizio.",
+        "Flash 1 · Advance 2 · Pime 4 · Magicants 6 · Immagine 8 · Video 30 quando disponibile. Confronto costa tre volte il modello scelto. Infinity e OrionCodex hanno quote separate. Ogni incarico OrionCodex, prova con agente o apertura remota vale un utilizzo. I comandi manuali nella sessione sono inclusi. Le quote si rinnovano alle 00:00 di Roma. Per gli ospiti il conteggio è condiviso sulla rete. Restano i limiti tecnici del servizio.",
       ),
     );
     const extra = el("div", "extra");
@@ -184,7 +184,7 @@ export function install({ $, db, getUser, show, close, account, apiOrigin }) {
         for (const [k, v] of [
           ["Piano", trial ? "Prova" : plans[a.plan].name],
           ["Crediti", amount(a.remaining.credits)],
-          ["CodexK", amount(a.remaining.codex)],
+          ["OrionCodex", amount(a.remaining.codex)],
           [
             "Infinity",
             amount(a.remaining.infinity) + (a.extra ? " + " + a.extra : ""),
@@ -219,14 +219,17 @@ export function install({ $, db, getUser, show, close, account, apiOrigin }) {
           p.credits + " crediti al giorno",
           p.infinity ? p.infinity + " Infinity al giorno" : "Chat e immagini",
           p.codex === null
-            ? "CodexK illimitato"
+            ? "OrionCodex illimitato"
             : p.codex
-              ? p.codex + " usi CodexK al giorno"
-              : "Senza CodexK",
+              ? p.codex + " usi OrionCodex al giorno"
+              : "Senza OrionCodex",
         ];
         for (const item of details) {
           const row = el("div", "feature");
-          row.append(icon(item === "Senza CodexK" ? LockKeyhole : Check), item);
+          row.append(
+            icon(item === "Senza OrionCodex" ? LockKeyhole : Check),
+            item,
+          );
           card.append(row);
         }
         card.append(
@@ -418,14 +421,14 @@ export function install({ $, db, getUser, show, close, account, apiOrigin }) {
       Cloud,
       "Worker Orion",
       "Prova una pagina in Chromium o pubblica il progetto con Magicants.",
-      "Apri CodexK",
+      "Apri OrionCodex",
       () => workspace(),
     );
     add(
       "Firebase",
       Database,
       getUser() ? "Account collegato" : "Accesso richiesto",
-      "Salva e riapri la bozza CodexK nel tuo account Orion.",
+      "Salva e riapri la bozza OrionCodex nel tuo account Orion.",
       getUser() ? "Apri archivio" : "Accedi",
       () => (getUser() ? workspace("firebase") : account()),
     );
@@ -473,7 +476,14 @@ export function install({ $, db, getUser, show, close, account, apiOrigin }) {
     );
   }
   function workspace(start) {
-    const root = open("CodexK", "codex");
+    dispose();
+    close();
+    const host = el("div");
+    host.id = "codexPanel";
+    const root = el("section", "codex");
+    host.append(root);
+    document.querySelector("main").append(host);
+    $("codex").lastChild.textContent = "Orion Chat";
     const version = revision;
     const owner = getUser()?.uid || "guest",
       store = "orion.codex.v1." + owner;
@@ -521,7 +531,7 @@ export function install({ $, db, getUser, show, close, account, apiOrigin }) {
     link.target = "_blank";
     link.rel = "noopener noreferrer";
     const framewrap = el("div", "framewrap");
-    frame.title = "Anteprima CodexK";
+    frame.title = "Anteprima OrionCodex";
     frame.setAttribute("sandbox", "allow-scripts");
     frame.referrerPolicy = "no-referrer";
     shot.alt = "Schermo remoto interattivo";
@@ -529,7 +539,7 @@ export function install({ $, db, getUser, show, close, account, apiOrigin }) {
     shot.tabIndex = 0;
     prompt.placeholder =
       "Descrivi l’app o una modifica. Per esempio, crea un gioco di memoria e controlla che funzioni su mobile.";
-    prompt.ariaLabel = "Incarico CodexK";
+    prompt.ariaLabel = "Incarico OrionCodex";
     prompt.maxLength = 4000;
     prompt.value = project.task || "";
     editor.ariaLabel = "Sorgente HTML";
@@ -545,6 +555,78 @@ export function install({ $, db, getUser, show, close, account, apiOrigin }) {
       controller,
       auto,
       activeDevice;
+    let expanded = false,
+      manual = false,
+      polling = false;
+    const expand = action("Apri desktop", () => layout(true));
+    const shrink = action("Riduci", () => layout(false));
+    expand.dataset.layout = shrink.dataset.layout = "true";
+    function layout(opened) {
+      expanded = opened;
+      root.classList.toggle("split", opened);
+      const parent = opened ? root : slot;
+      if (parent.moveBefore && stage.isConnected)
+        parent.moveBefore(stage, null);
+      else parent.append(stage);
+      expand.hidden = opened;
+      screen.inert = !opened;
+      requestAnimationFrame(fit);
+    }
+    function setManual(value) {
+      manual = value;
+      takeover.querySelector("span").textContent = value
+        ? "Restituisci all’IA"
+        : "Prendi il controllo";
+      controls.classList.toggle("ai", !value);
+      drive.disabled = value;
+      shot.inert = !value;
+      prompt.placeholder =
+        session && !value
+          ? "Descrivi cosa deve provare l’IA nell’app…"
+          : "Chiedi a OrionCodex di creare o modificare un’app…";
+    }
+    let testing = false;
+    const takeover = action("Prendi il controllo", async () => {
+      if (working && !testing) return;
+      if (testing && !manual && !nativeKey(activeDevice)) {
+        try {
+          await api("desktop", {
+            device: activeDevice,
+            ticket: session,
+            action: "takeover",
+          });
+        } catch (e) {
+          notice.textContent = errorText(e);
+          return;
+        }
+      }
+      setManual(!manual);
+      notice.textContent = manual
+        ? "Controllo manuale attivo."
+        : "Controllo restituito all’IA.";
+    });
+    takeover.dataset.layout = "true";
+    async function poll() {
+      if (working || polling || !session || document.hidden) return;
+      const ticket = session;
+      polling = true;
+      try {
+        const r = await api(
+          "desktop",
+          { device: activeDevice, ticket, action: "refresh" },
+          null,
+          AbortSignal.timeout(12000),
+        );
+        if (ticket === session && !working) shot.src = r.image;
+      } catch (e) {
+        if (ticket === session) {
+          clearInterval(auto);
+          notice.textContent = errorText(e);
+        }
+      } finally {
+        polling = false;
+      }
+    }
     function write() {
       if (owner !== (getUser()?.uid || "guest")) return;
       project.name = name.value.trim() || "Progetto web";
@@ -602,6 +684,11 @@ export function install({ $, db, getUser, show, close, account, apiOrigin }) {
     observer.observe(screen);
     function view(next) {
       mode = next;
+      stage.hidden = !expanded && !editor.value && next !== "remote";
+      expand.hidden = expanded;
+      controls.classList.toggle("ai", !manual);
+      shot.inert = !manual;
+      screen.inert = !expanded;
       framewrap.hidden = next !== "preview";
       editor.hidden = next !== "code";
       shot.hidden = next !== "remote";
@@ -621,6 +708,12 @@ export function install({ $, db, getUser, show, close, account, apiOrigin }) {
     }
     const wrap = (fn) => async () => {
       if (working || version !== revision) return;
+      if (polling) {
+        working = true;
+        while (polling) await new Promise((resolve) => setTimeout(resolve, 40));
+        working = false;
+        if (version !== revision) return;
+      }
       working = true;
       controller = new AbortController();
       const signal = AbortSignal.any([
@@ -632,7 +725,7 @@ export function install({ $, db, getUser, show, close, account, apiOrigin }) {
       editor.readOnly = true;
       prompt.readOnly = true;
       for (const b of root.querySelectorAll("button,select"))
-        if (b !== stop && !b.disabled) {
+        if (b !== stop && !b.dataset.layout && !b.disabled) {
           b.disabled = true;
           b.dataset.pause = "1";
         }
@@ -646,6 +739,7 @@ export function install({ $, db, getUser, show, close, account, apiOrigin }) {
           b.disabled = false;
           delete b.dataset.pause;
         }
+        drive.disabled = manual;
         stop.hidden = true;
         editor.readOnly = false;
         prompt.readOnly = false;
@@ -688,24 +782,31 @@ export function install({ $, db, getUser, show, close, account, apiOrigin }) {
       "Codice",
       () => {
         disconnect();
+        layout(true);
         view("code");
       },
       CodeXml,
     );
     const run = action(
-      "Avvia agente",
+      "Invia",
       wrap(async (signal) => {
         if (!prompt.value.trim())
           throw Error("Descrivi prima cosa vuoi realizzare.");
+        if (session && !manual && !drive.hidden) {
+          await testApp(signal);
+          prompt.value = "";
+          write();
+          return;
+        }
         disconnect();
         write();
-        history.replaceChildren();
+        record(prompt.value.trim()).className = "request";
         const labels = {
           Codice: "Scrivo il codice",
           Test: "Verifico desktop e due formati mobili",
           Correzione: "Correggo e riprovo",
         };
-        let task = record("Avvio CodexK…", true);
+        let task = record("Avvio OrionCodex…", true);
         const done = () => {
           task.className = "";
           task.textContent = "✓ " + task.textContent.replace(/…$/, "");
@@ -725,7 +826,7 @@ export function install({ $, db, getUser, show, close, account, apiOrigin }) {
         done();
         if (!r.html) throw Error("Nessun file HTML ricevuto.");
         replace(r.html);
-        if (innerWidth < 680) screen.scrollIntoView({ block: "nearest" });
+
         if (!r.tests?.length)
           record("Test cloud non disponibili. Verifica l’anteprima locale.");
         for (const t of r.tests || [])
@@ -752,6 +853,7 @@ export function install({ $, db, getUser, show, close, account, apiOrigin }) {
       const ticket = session,
         device = activeDevice;
       session = null;
+      setManual(false);
       activeDevice = null;
       shot.removeAttribute("src");
       if (ticket)
@@ -770,12 +872,22 @@ export function install({ $, db, getUser, show, close, account, apiOrigin }) {
         "desktop",
         {
           action: cmd,
+          activity: cmd === "agent",
           device: what,
           ticket: session,
           ...fields,
-          ...(cmd === "open" && !nativeKey(what) ? { html: editor.value } : {}),
+          ...(cmd === "open" && (!nativeKey(what) || what === "linux")
+            ? { html: editor.value }
+            : {}),
         },
-        null,
+        (image) => {
+          if (
+            version === revision &&
+            !manual &&
+            image.startsWith("data:image/jpeg;base64,")
+          )
+            shot.src = image;
+        },
         signal,
       );
       if (revision !== version) return;
@@ -783,6 +895,7 @@ export function install({ $, db, getUser, show, close, account, apiOrigin }) {
       activeDevice = what;
       shot.src = result.image;
       drive.hidden = nativeKey(what) && !result.testable;
+      takeover.hidden = drive.hidden;
       if (result.steps) {
         for (const s of result.steps) record(s);
         project.log = Array.from(history.children, (x) => x.textContent).slice(
@@ -791,11 +904,11 @@ export function install({ $, db, getUser, show, close, account, apiOrigin }) {
         write();
       }
       view("remote");
-      if (cmd === "agent" && result.proposal && nativeKey(what)) {
+      if (cmd === "agent" && !manual && result.proposal && nativeKey(what)) {
         const { label, nonce } = result.proposal;
         if (
           !confirm(
-            "CodexK propone di premere «" +
+            "OrionCodex propone di premere «" +
               label +
               "» su " +
               names[what] +
@@ -807,11 +920,15 @@ export function install({ $, db, getUser, show, close, account, apiOrigin }) {
         }
         return control("approve", { nonce, confirm: true }, signal);
       }
-      if (cmd === "open") screen.scrollIntoView({ block: "nearest" });
+      if (cmd === "open") {
+        setManual(!result.testable && nativeKey(what));
+        auto = setInterval(poll, 1600);
+      }
       notice.textContent =
-        "Schermo remoto · fai clic per interagire. Non inserire password o dati sensibili. Lo schermo si aggiorna dopo ogni comando.";
+        "Sessione remota attiva. Non inserire password o dati sensibili.";
     }
     shot.onclick = (e) => {
+      if (!manual || !expanded) return;
       const rect = shot.getBoundingClientRect();
       wrap((signal) =>
         control(
@@ -825,7 +942,7 @@ export function install({ $, db, getUser, show, close, account, apiOrigin }) {
       )();
     };
     const remote = action(
-      "Remoto",
+      "Avvia cloud",
       wrap((signal) => control("open", {}, signal)),
       MonitorSmartphone,
     );
@@ -844,22 +961,26 @@ export function install({ $, db, getUser, show, close, account, apiOrigin }) {
     typing.onkeydown = (e) => {
       if (e.key === "Enter") send.click();
     };
-    const drive = action(
-      "Test con agente",
-      wrap(async (signal) => {
-        const goal = prompt.value.trim();
-        if (!goal)
-          throw Error(
-            "Scrivi nel campo incarico cosa vuoi provare, ad esempio premi +1 e verifica il contatore.",
-          );
-        notice.textContent = nativeKey(device.value)
-          ? "Cerco un comando autorizzato per la prova…"
-          : "CodexK sta provando i comandi nella pagina…";
+    const drive = action("Test con agente", wrap(testApp), Terminal);
+    async function testApp(signal) {
+      const goal = prompt.value.trim();
+      if (!goal)
+        throw Error(
+          "Scrivi nel campo incarico cosa vuoi provare, ad esempio premi +1 e verifica il contatore.",
+        );
+      notice.textContent = nativeKey(device.value)
+        ? "Cerco un comando autorizzato per la prova…"
+        : "OrionCodex sta provando i comandi nella pagina…";
+      record(goal).className = "request";
+      testing = true;
+      try {
         await control("agent", { goal }, signal);
-      }),
-      Terminal,
-    );
+      } finally {
+        testing = false;
+      }
+    }
     controls.append(
+      takeover,
       drive,
       typing,
       send,
@@ -1081,33 +1202,72 @@ export function install({ $, db, getUser, show, close, account, apiOrigin }) {
       disconnect();
       view("preview");
       notice.textContent = nativeKey(device.value)
-        ? "Premi Remoto per aprire il dispositivo."
-        : "Formato web simulato. Premi Remoto per interagire con Chromium su Cloudflare.";
+        ? "Premi Avvia cloud per aprire il dispositivo."
+        : "Formato web simulato. Premi Avvia cloud per interagire con Chromium su Cloudflare.";
     };
-    left.append(name, prompt, tools, history, imports, archive, previous);
-    bar.append(preview, source, device, remote);
+    const slot = el("div", "desktopSlot"),
+      composer = el("div", "codexComposer");
+    const options = el("details", "projectOptions");
+    options.append(
+      el("summary", null, "File e progetto"),
+      name,
+      imports,
+      archive,
+      previous,
+    );
+    const heading = el("div", "codexHeading");
+    heading.append(icon(CodeXml), el("h2", null, "Cosa creiamo?"));
+    const env = el("div", "bar");
+    env.append(device, remote);
+    composer.append(env, prompt, tools);
+    tools.prepend(options);
+    prompt.placeholder = "Chiedi a OrionCodex di creare o modificare un’app…";
+    prompt.onkeydown = (e) => {
+      if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+        e.preventDefault();
+        run.click();
+      }
+    };
+    left.append(heading, history, slot, notice, composer);
+    bar.append(preview, source, shrink);
     framewrap.append(frame);
     screen.append(framewrap, editor, shot);
     const publishing = el("div", "bar publishBar");
     publishing.append(publish, withdraw, link);
-    stage.append(bar, screen, controls, notice, publishing);
-    root.append(left, stage);
+    stage.append(bar, screen, expand, controls, publishing);
+    root.append(left);
+    layout(false);
+    if (start === "github" || start === "firebase") options.open = true;
     for (const line of project.log || []) record(line);
     write();
     view("preview");
     cleanup = () => {
+      host.remove();
+      $("codex").lastChild.textContent = "OrionCodex";
       observer.disconnect();
       controller?.abort();
       disconnect();
     };
   }
   $("prices").onclick = $("trial").onclick = prices;
-  $("codex").onclick = () => workspace();
+  $("codex").onclick = () => {
+    close();
+    if ($("codexPanel")) dispose();
+    else workspace();
+  };
+  for (const id of ["new", "fresh", "history", "pick", "builder", "account"])
+    $(id).addEventListener(
+      "click",
+      () => {
+        if ($("codexPanel")) dispose();
+      },
+      true,
+    );
   $("plugins").onclick = plugins;
   function route() {
     const view = location.hash.slice(1);
     if (view === "prezzi") prices();
-    if (view === "codexk") workspace();
+    if (view === "codexk" || view === "orioncodex") workspace();
     if (view === "plugin") plugins();
   }
   window.addEventListener("hashchange", route);
@@ -1131,7 +1291,7 @@ export function install({ $, db, getUser, show, close, account, apiOrigin }) {
         setTimeout(route, 0);
       }
       usage = null;
-      if (modal.open && modal.querySelector(".codex")) close();
+      if ($("codexPanel")) dispose();
       refresh().catch(() => {});
     },
   };

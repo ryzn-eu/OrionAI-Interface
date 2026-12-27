@@ -14,7 +14,7 @@ npm test esegue i test su Node 24. Per i test UI servire public/ su localhost e 
 
 ## Orion, prova e crediti
 
-Le sezioni pubbliche sono [Piani e crediti](https://orion-ai.it/#prezzi), [CodexK](https://orion-ai.it/#codexk) e [Plugin](https://orion-ai.it/#plugin). Il frontend GitHub Pages interroga il Worker. La copia workers.dev accede direttamente alle stesse API.
+Le sezioni pubbliche sono [Piani e crediti](https://orion-ai.it/#prezzi), [OrionCodex](https://orion-ai.it/#orioncodex) e [Plugin](https://orion-ai.it/#plugin). Il frontend GitHub Pages interroga il Worker. La copia workers.dev accede direttamente alle stesse API.
 
 La prova termina il 10 gennaio 2027 alle ore 00:00 di Roma. Non genera alcun acquisto. Durante la prova le quote di piano sono sospese, i limiti Cloudflare restano attivi. Dopo la scadenza il Worker calcola i costi in plans.js e applica i limiti nel Durable Object AccountLedger. Gli utenti autenticati usano il proprio UID Firebase verificato, gli ospiti condividono la quota per indirizzo IP. Una richiesta prenota la quota prima dell’elaborazione. Il Worker rilascia la prenotazione in caso di errore. Le prenotazioni rimaste aperte scadono dopo 15 minuti. Il saldo giornaliero viene ricalcolato alla prima richiesta del nuovo giorno. I crediti extra Infinity sono separati.
 
@@ -22,9 +22,9 @@ Per Aura Più, accedere con Google e scegliere l’origine e il codice di licenz
 
 Il checkout salva solo una bozza privata per 30 minuti. Prezzi in centesimi di euro. Il file ops/confirm-payment.yml.example è un modello inattivo per un repository amministrativo privato con ambiente GitHub protetto e revisione obbligatoria. GitHub Actions può confermare una bozza dopo verifica indipendente dell’incasso. Non raccoglie pagamenti. Lasciare GITHUB_FULFILLMENT_SECRET non impostato finché non è pronto il sistema di incasso. La conferma richiede lo stesso segreto protetto su Worker e Actions, un riferimento valido e l’importo esatto. Le bozze non sono confermabili durante la prova. Una conferma abilita 30 giorni o un pacchetto da dieci richieste extra. Nessun rinnovo automatico.
 
-## Ambiente CodexK
+## Ambiente OrionCodex
 
-CodexK modifica una pagina HTML autonoma fino a 65.000 caratteri. Salva una bozza locale e la versione precedente. L’archivio Firebase opzionale usa users/UID/codexDraft. Impostare regole Firebase che consentano l’accesso solo al proprietario. Prima di inviare un progetto all’agente rimuovere chiavi o dati personali. Le prove con agente possono inviare testo e nomi dei controlli della pagina a Workers AI.
+OrionCodex modifica una pagina HTML autonoma fino a 65.000 caratteri. Salva una bozza locale e la versione precedente. L’archivio Firebase opzionale usa users/UID/codexDraft. Impostare regole Firebase che consentano l’accesso solo al proprietario. Prima di inviare un progetto all’agente rimuovere chiavi o dati personali. Le prove con agente possono inviare testo e nomi dei controlli della pagina a Workers AI.
 
 Il binding BROWSER esegue Chromium in isolamento, senza accesso di rete dal progetto. I tre profili verificano avvio ed eventuale scorrimento orizzontale a 1280×800, 412×915 e 390×844. In caso di problemi il generatore può effettuare una correzione e riprovare. Remoto apre una sessione interattiva a fotogrammi, con scadenza dopo 90 secondi di inattività. Test con agente esegue fino a quattro azioni per incarico nella pagina isolata. I clic e il testo manuali sono disponibili anche sui dispositivi esterni configurati.
 
@@ -41,3 +41,15 @@ Dopo l’aggiornamento eseguire npm test e npm run build. In una copia pulita, n
 Per abilitare l’agente su una sessione di test isolata aggiungere alla relativa voce di DEVICE_SESSIONS il campo facoltativo `"testControls":{"Aggiungi":"add","Azzera":"reset"}`. Configurare solamente comandi di prova innocui all’interno dell’app, senza account, segreti o acquisti. Il gateway deve confinare le azioni al progetto di test. Su Android e iOS le chiavi tecniche corrispondono ad accessibility id Appium, su Linux agli attributi data-testid nel driver web. Il gateway deve supportare gli endpoint W3C elements, displayed, enabled e click.
 
 Il modello riceve solo la richiesta e i nomi dei comandi ammessi. Ogni proposta richiede conferma per un singolo clic entro 45 secondi. Il Worker ricontrolla sessione, identità dell’elemento, visibilità e disponibilità. Il controllo manuale resta disponibile senza testControls. Queste prove usano un driver simulato nei test automatici.
+
+### Sessione Linux temporanea
+
+Su un host con Multipass e virtualizzazione attiva, predisporre un tunnel Cloudflare dedicato con origine HTTP 127.0.0.1 sulla porta 8765. Conservare il token in un file privato. Avviare da una shell mantenuta aperta.
+
+```sh
+ORION_UID=uid-firebase ORION_ORIGIN=https://vm.example.org TUNNEL_FILE=/percorso/privato/token ops/vm.sh
+```
+
+Lo script crea una VM Ubuntu dedicata e restituisce il percorso privato di device.json. Integrare la voce UID nel segreto DEVICE_SESSIONS del Worker preservando le altre assegnazioni. Per abilitare i clic con conferma aggiungere alla configurazione linux il campo `"testControls":{"Avvia":"start"}` per il pulsante HTML con data-testid="start". Il gateway avvia soltanto app HTML offline in Chromium. Il browser viene chiuso dopo 30 minuti e lo script elimina la propria VM. Rimuovere la voce scaduta e il file locale dopo l’uso. Se l’host si arresta durante la sessione verificare con multipass list ed eliminare la VM residua.
+
+Per verificare il gateway senza tunnel usare python3 tests/linux_gateway.py con Playwright e Chromium installati. La miniatura remota si aggiorna ogni 1,6 secondi quando la scheda è visibile e libera da comandi. Durante le prove web il Worker invia anche una schermata dopo ogni azione. Il passaggio di controllo interrompe le azioni successive dell’agente web, ma un clic già inviato può terminare.

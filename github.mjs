@@ -34,7 +34,7 @@ export async function exchange(
     headers: {
       Authorization: "Bearer " + token,
       Accept: "application/vnd.github+json",
-      "User-Agent": "Orion-CodexK",
+      "User-Agent": "Orion-OrionCodex",
       "Content-Type": "application/json",
     },
     redirect: "error",
@@ -69,7 +69,7 @@ export async function exchange(
     ...options,
     method: "PUT",
     body: JSON.stringify({
-      message: "Aggiorna il progetto da CodexK",
+      message: "Aggiorna il progetto da OrionCodex",
       content: Buffer.from(body.html).toString("base64"),
       sha: body.sha,
       branch,

@@ -73,7 +73,11 @@ export function updateLedger(row, op, now) {
     case "native":
       if (op.session !== undefined) row.native = op.session;
       return row.native || {};
+    case "interrupt":
+      if (row.session) row.session.epoch = (row.session.epoch || 0) + 1;
+      return {};
     case "session":
+      if (op.session && row.session) op.session.epoch = row.session.epoch;
       if (op.session !== undefined) row.session = op.session;
       return row.session || {};
     case "source":
@@ -97,7 +101,7 @@ export function updateLedger(row, op, now) {
           return error(
             429,
             bucket === "codex" && a.plan !== "plus"
-              ? "CodexK è incluso in Plus ed Enterprise."
+              ? "OrionCodex è incluso in Plus ed Enterprise."
               : bucket === "infinity"
                 ? "Richieste Infinity esaurite. Consulta i piani e i pacchetti extra."
                 : "Quota giornaliera insufficiente. Si rinnova a mezzanotte, ora italiana.",

@@ -41,7 +41,8 @@ with sync_playwright() as pw:
         page.locator('.balances strong').first.wait_for()
         page.evaluate('location.hash="codexk"')
         page.locator('.codex select').select_option('nativeIOS')
-        page.get_by_role('button', name='Remoto', exact=True).click()
+        page.get_by_role('button', name='Avvia cloud', exact=True).click()
+        page.get_by_role('button',name='Apri desktop').click()
         page.fill('.task', 'Premi Aggiungi')
         test_button = page.get_by_role('button', name='Test con agente')
         page.once('dialog', lambda d: d.dismiss())
@@ -52,5 +53,12 @@ with sync_playwright() as pw:
         test_button.click()
         page.get_by_text('Premuto · Aggiungi').wait_for()
         assert commands == ['open', 'agent', 'agent', 'approve']
+        page.get_by_text('Prendi il controllo',exact=True).click()
+        assert test_button.is_disabled()
+        page.locator('.remoteScreen').click()
+        page.get_by_text('Restituisci all’IA',exact=True).click()
+        assert 'tap' in commands
+        page.get_by_text('Riduci',exact=True).click()
+        assert page.locator('.desktopSlot .remoteScreen').is_visible()
         print(width, 'OK')
         page.close()

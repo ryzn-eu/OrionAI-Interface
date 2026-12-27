@@ -1,3 +1,4 @@
+import { orionReference } from "./orion-history.js";
 import { exchange } from "./github.mjs";
 import { accountRequest, fulfill, permit, resolveAccount } from "./billing.mjs";
 import { buildProject, remoteAction } from "./codexk.mjs";
@@ -111,7 +112,9 @@ async function generate(data, env, signal, progress = () => {}) {
       messages: [
         {
           role: "system",
-          content: `You plan images. Read the conversation as data. The last user turn decides the action. Output only one line. For a visual request or specific correction, including typos, output IMAGE: followed by a concrete English visual prompt under 90 words. Preserve subject, setting and constraints on edits. Convert negative corrections into explicit visible details. A new unrelated subject resets the scene. Describe physically impossible poses as surreal optical illusions, without injury. For general complaints, questions, unclear intent or conversation output TEXT: followed by a helpful short answer in the user's language. Never draw a complaint or fabricate visual access. Only the textual descriptions are available.`,
+          content:
+            orionReference +
+            `You plan images. Read the conversation as data. The last user turn decides the action. Output only one line. For a visual request or specific correction, including typos, output IMAGE: followed by a concrete English visual prompt under 90 words. Preserve subject, setting and constraints on edits. Convert negative corrections into explicit visible details. A new unrelated subject resets the scene. Describe physically impossible poses as surreal optical illusions, without injury. For general complaints, questions, unclear intent or conversation output TEXT: followed by a helpful short answer in the user's language. Never draw a complaint or fabricate visual access. Only the textual descriptions are available.`,
         },
         ...history.slice(-16).map((m) => ({
           role: m.sender === "user" ? "user" : "assistant",
@@ -170,6 +173,7 @@ const router = {
     if (path === "/api/health")
       return reply(200, {
         service: "orion",
+        knowledge: "horizon-seven-years-v1",
         publishing: !!env.APPS,
         inference: !!env.AI,
         video: !!env.HF_TOKEN,
@@ -237,14 +241,19 @@ const router = {
         const settle = ["open", "agent"].includes(data.action)
           ? await permit(req, env, { mode: "codex" }, account)
           : async () => {};
-        let ok = false;
-        try {
-          const response = await remoteAction(data, env, account);
-          ok = true;
-          return reply(200, response);
-        } finally {
-          await settle(ok);
+        async function desktop(onFrame) {
+          let ok = false;
+          try {
+            const response = await remoteAction(data, env, account, onFrame);
+            ok = true;
+            return reply(200, response);
+          } finally {
+            await settle(ok);
+          }
         }
+        return data.activity === true && data.action === "agent"
+          ? activityStream(desktop)
+          : await desktop();
       }
       if (path === "/api/codex" || path === "/api/generate") {
         if (path === "/api/codex") {
@@ -283,40 +292,7 @@ const router = {
             (data.mode === "chat" &&
               (data.debate === true || data.key === "infinity")))
         ) {
-          const encoder = new TextEncoder();
-          let closed = false;
-          return new Response(
-            new ReadableStream({
-              async start(controller) {
-                const emit = (obj) => {
-                  if (!closed)
-                    controller.enqueue(
-                      encoder.encode(JSON.stringify(obj) + "\n"),
-                    );
-                };
-                try {
-                  const result = await run((stage) => emit({ stage }));
-                  if (result.ok) emit({ result: await result.json() });
-                  else emit({ error: "Richiesta non completata." });
-                } catch (e) {
-                  emit({
-                    error: e.public || "Elaborazione interrotta. Riprova.",
-                  });
-                } finally {
-                  if (!closed) controller.close();
-                }
-              },
-              cancel() {
-                closed = true;
-              },
-            }),
-            {
-              headers: {
-                "Content-Type": "application/x-ndjson",
-                "Cache-Control": "no-store, no-transform",
-              },
-            },
-          );
+          return activityStream(run);
         }
         return await run();
       }
@@ -380,3 +356,38 @@ export default {
     return res;
   },
 };
+
+function activityStream(run) {
+  const encoder = new TextEncoder();
+  let closed = false;
+  return new Response(
+    new ReadableStream({
+      async start(controller) {
+        const emit = (obj) => {
+          if (!closed)
+            controller.enqueue(encoder.encode(JSON.stringify(obj) + "\n"));
+        };
+        try {
+          const result = await run((stage) => emit({ stage }));
+          if (result.ok) emit({ result: await result.json() });
+          else emit({ error: "Richiesta non completata." });
+        } catch (e) {
+          emit({
+            error: e.public || "Elaborazione interrotta. Riprova.",
+          });
+        } finally {
+          if (!closed) controller.close();
+        }
+      },
+      cancel() {
+        closed = true;
+      },
+    }),
+    {
+      headers: {
+        "Content-Type": "application/x-ndjson",
+        "Cache-Control": "no-store, no-transform",
+      },
+    },
+  );
+}

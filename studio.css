@@ -588,8 +588,8 @@ th {
 }
 .message img,
 .message video,
-#panel img,
-#panel video {
+:is(#panel,#codexPanel) img,
+:is(#panel,#codexPanel) video {
   border-radius: 14px;
   max-width: 100%;
   max-height: 48vh;
@@ -619,27 +619,27 @@ dialog h2 {
   width: 21px;
   height: 21px;
 }
-#panel {
+:is(#panel,#codexPanel) {
   display: grid;
   gap: 12px;
   min-width: 0;
 }
-#panel p {
+:is(#panel,#codexPanel) p {
   font-size: 14px;
   color: #bbbfd8;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-#panel button {
+:is(#panel,#codexPanel) button {
   justify-content: flex-start;
   background: #ffffff08;
   border: 1px solid var(--line);
   padding: 12px;
 }
-#panel button:hover {
+:is(#panel,#codexPanel) button:hover {
   background: #27283d;
 }
-#panel .primary {
+:is(#panel,#codexPanel) .primary {
   background: #6041d3;
   justify-content: center;
 }
@@ -649,12 +649,12 @@ dialog h2 {
   overflow-wrap: anywhere;
   min-width: 0;
 }
-#panel input[type="checkbox"] {
+:is(#panel,#codexPanel) input[type="checkbox"] {
   width: 19px;
   height: 19px;
   accent-color: #927bff;
 }
-#panel textarea {
+:is(#panel,#codexPanel) textarea {
   min-height: 130px;
 }
 #toast {
@@ -818,7 +818,7 @@ dialog h2 {
   #toast {
     width: 88vw;
   }
-  #panel .row {
+  :is(#panel,#codexPanel) .row {
     flex-wrap: wrap;
   }
 }
@@ -919,7 +919,7 @@ dialog:has(.atelier) {
   gap: 5px;
   flex-wrap: wrap;
 }
-#panel .tabs button {
+:is(#panel,#codexPanel) .tabs button {
   padding: 9px;
 }
 @media (max-width: 800px) {
@@ -952,10 +952,10 @@ dialog:has(.atelier) {
 #sidebar nav button,#sidebar #bottom button{padding-block:9px}
 dialog:has(.pricing,.pluginHub,.codex){width:min(1150px,96vw);max-height:95dvh;padding:24px 28px;background:#10111c}
 dialog:has(.codex){width:min(1460px,97vw)}
-#panel:has(.pricing,.pluginHub,.codex){grid-template-columns:minmax(0,1fr)}
-#panel :is(.pricing,.pluginHub,.checkout,.projectPanel,.stage){display:grid;min-width:0;gap:14px;align-content:start}
-#panel :is(.pricing,.pluginHub,.checkout,.codex) button{font-size:13px;font-weight:650;justify-content:center;gap:7px;padding:10px 12px}
-#panel .planTop{display:flex;align-items:center;gap:14px;flex-wrap:wrap;border-radius:14px;padding:15px 19px;background:linear-gradient(100deg,#322552,#1e203c);border:1px solid #957ffc50;color:#dfd7ff;font-size:13px}
+:is(#panel,#codexPanel):has(.pricing,.pluginHub,.codex){grid-template-columns:minmax(0,1fr)}
+:is(#panel,#codexPanel) :is(.pricing,.pluginHub,.checkout,.projectPanel,.stage){display:grid;min-width:0;gap:14px;align-content:start}
+:is(#panel,#codexPanel) :is(.pricing,.pluginHub,.checkout,.codex) button{font-size:13px;font-weight:650;justify-content:center;gap:7px;padding:10px 12px}
+:is(#panel,#codexPanel) .planTop{display:flex;align-items:center;gap:14px;flex-wrap:wrap;border-radius:14px;padding:15px 19px;background:linear-gradient(100deg,#322552,#1e203c);border:1px solid #957ffc50;color:#dfd7ff;font-size:13px}
 .planTop b{font-size:16px;color:#fff}
 .balances,.plans,.plugins{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .balances>div{display:flex;justify-content:space-between;align-items:baseline;padding:5px 13px;gap:4px}
@@ -977,34 +977,34 @@ dialog:has(.codex){width:min(1460px,97vw)}
 .extra>div,.accountPanel>div{flex:1 1 270px}
 .accountPanel select,.accountPanel input{width:auto;max-width:100%;font-size:13px}
 .accountPanel option,.codex option{background:#171829}
-#panel .accountPanel p,#panel .accountStatus,#panel .notice,#panel .quota p{font-size:12px;line-height:1.55;color:#b1b2c9}
+:is(#panel,#codexPanel) .accountPanel p,:is(#panel,#codexPanel) .accountStatus,:is(#panel,#codexPanel) .notice,:is(#panel,#codexPanel) .quota p{font-size:12px;line-height:1.55;color:#b1b2c9}
 .quota{font-size:13px;padding:10px 0;border-block:1px solid var(--line);min-width:0}
 .quota summary{cursor:pointer;color:#d9d4fb;font-weight:600}
 .quota[open]>*:not(summary){margin-top:10px}
 .plugins{grid-template-columns:repeat(3,minmax(0,1fr))}
 .codex{display:grid;grid-template-columns:minmax(260px,310px) minmax(0,1fr);gap:22px;min-width:0}
-#panel .codex .projectPanel{gap:10px;overflow:auto;max-height:76dvh;padding:2px 6px 4px 2px}
-#panel .codex textarea.task{min-height:145px;font-size:14px;line-height:1.55}
+:is(#panel,#codexPanel) .codex .projectPanel{gap:10px;overflow:auto;max-height:76dvh;padding:2px 6px 4px 2px}
+:is(#panel,#codexPanel) .codex textarea.task{min-height:145px;font-size:14px;line-height:1.55}
 .stage .bar,.projectPanel .bar{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .stage .bar select{width:auto;font-size:13px;max-width:100%;margin-left:auto;padding:10px}
-#panel .bar [aria-pressed=true]{color:#e0d7ff;border-color:#9784ff88;background:#8871ee23}
-#panel .codex .primary{flex:1}
+:is(#panel,#codexPanel) .bar [aria-pressed=true]{color:#e0d7ff;border-color:#9784ff88;background:#8871ee23}
+:is(#panel,#codexPanel) .codex .primary{flex:1}
 .screen{position:relative;display:grid;place-items:center;overflow:hidden;height:clamp(300px,54dvh,740px);background:#080912;border-radius:14px;border:1px solid var(--line);min-width:0;grid-template-columns:100%;grid-template-rows:100%}
 .framewrap{overflow:hidden;position:relative}
 .framewrap iframe{background:white;border:0;display:block;position:absolute;inset:0;transform-origin:top left;max-width:none;max-height:none}
-#panel .codex textarea.source{width:100%;height:100%;border:0;resize:none;font:13px/1.6 monospace;color:#ddd9fc;tab-size:2}
-#panel .screen .remoteScreen{max-width:100%;max-height:100%;margin:0;border-radius:0;cursor:crosshair;outline-offset:-3px}
+:is(#panel,#codexPanel) .codex textarea.source{width:100%;height:100%;border:0;resize:none;font:13px/1.6 monospace;color:#ddd9fc;tab-size:2}
+:is(#panel,#codexPanel) .screen .remoteScreen{max-width:100%;max-height:100%;margin:0;border-radius:0;cursor:crosshair;outline-offset:-3px}
 .bar.controls input{flex:1 1 130px;min-width:80px}
 .operations{font-size:13px;color:#c3bbf2;max-height:136px;overflow:auto;line-height:1.8}
 .operations:empty{display:none}
 .publishBar a{word-break:break-all;font-size:12px}
-#panel .codex .quota button{padding:8px;margin-right:5px}
+:is(#panel,#codexPanel) .codex .quota button{padding:8px;margin-right:5px}
 @media(max-width:930px){
  .plans,.plugins{grid-template-columns:repeat(2,minmax(0,1fr))}
  .balances>div{flex-direction:column}
  .codex{grid-template-columns:1fr}
- #panel .codex .projectPanel{max-height:none}
- #panel .codex textarea.task{min-height:92px}
+ :is(#panel,#codexPanel) .codex .projectPanel{max-height:none}
+ :is(#panel,#codexPanel) .codex textarea.task{min-height:92px}
 }
 @media(max-width:560px){
  dialog:has(.pricing,.pluginHub,.codex){padding:15px 12px;max-height:96dvh}
@@ -1018,8 +1018,43 @@ dialog:has(.codex){width:min(1460px,97vw)}
  #trial{padding:6px 8px;max-width:108px;gap:4px;font-size:11px}
  #tier{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  #trial svg{display:none}
- #panel .codex button{padding:8px;font-size:12px}
+ :is(#panel,#codexPanel) .codex button{padding:8px;font-size:12px}
  .stage .bar select{margin-left:0}
  .screen{height:45dvh}
  .codex{gap:14px}
+}
+main:has(#codexPanel)>:not(header,#codexPanel),main:has(#codexPanel) :is(#share,#pick){display:none}
+main:has(#codexPanel) header::before{content:"OrionCodex";font-weight:700;order:0}
+main:has(#codexPanel) #menu{order:-1}
+#codexPanel{flex:1;min-height:0;padding:0 clamp(10px,2vw,32px) 16px}
+#codexPanel .codex{height:100%;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+#codexPanel .split{grid-template-columns:minmax(340px,2fr) minmax(0,3fr)}
+#codexPanel .projectPanel{width:min(100%,760px);margin:auto;height:100%;max-height:none;display:flex;flex-direction:column;gap:8px;padding:4px}
+.codexHeading{margin:auto;text-align:center;color:#e5e3fc}
+.codexHeading svg{width:44px;height:44px;color:#ac99ff}
+.codexHeading h2{font-size:24px;font-weight:550}
+.projectPanel:has(.operations:not(:empty),.stage:not([hidden])) .codexHeading{display:none}
+#codexPanel .operations{max-height:none;flex:1 0 90px;overflow-wrap:anywhere;font-size:15px;line-height:1.6}
+.operations>div{margin:8px 0}
+.operations .request{background:#29283e;color:white;border-radius:20px;padding:10px 16px;width:fit-content;max-width:85%;margin-left:auto;white-space:pre-wrap}
+.desktopSlot{margin-top:auto;width:min(100%,320px)}
+#codexPanel .desktopSlot .stage{position:relative;overflow:hidden;border-radius:14px}
+#codexPanel .desktopSlot .bar,#codexPanel .stage[hidden],#codexPanel .controls.ai button:nth-child(n+3),#codexPanel .controls.ai input{display:none}
+#codexPanel .desktopSlot .screen{height:min(24dvh,190px)}
+#codexPanel .desktopSlot button:not(.bar button){position:absolute;inset:0;background:linear-gradient(transparent 65%,#080816dd);align-items:end;justify-content:start}
+#codexPanel .split .stage{overflow:auto;align-content:center}
+#codexPanel .split .screen{height:clamp(210px,52dvh,850px)}
+.codexComposer{background:#1b1b2c;border:1px solid #ffffff24;border-radius:24px;padding:10px;position:relative}
+#codexPanel .codex textarea.task{min-height:72px;resize:vertical;width:100%;background:transparent;border:none;font-size:16px}
+#codexPanel .notice{margin:0 6px}
+.codexComposer select{width:auto;max-width:54%;font-size:13px}
+#codexPanel .codexComposer .primary{flex:none;margin-left:auto;border-radius:24px}
+.projectOptions summary{cursor:pointer;font-size:13px;padding:8px}
+.projectOptions[open]{position:absolute;bottom:48px;left:8px;max-height:42dvh;overflow:auto;background:#202036;padding:14px;border:1px solid var(--line);border-radius:16px;width:min(95%,390px);z-index:3}
+@media(max-width:950px){
+#codexPanel .split{grid-template-columns:100%;grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:8px}
+#codexPanel .split .stage{grid-row:1;align-content:start;gap:5px}
+#codexPanel .split .screen{height:21dvh}
+#codexPanel .split .task{min-height:44px;height:44px}
+#codexPanel .codex button{padding:7px;font-size:12px}
 }

@@ -1,6 +1,12 @@
 // The model selects UI controls in the isolated project by number. Its output
 // cannot supply JS, URLs, credentials, native-device commands or selectors.
-export async function drivePreview(page, env, goal) {
+export async function drivePreview(
+  page,
+  env,
+  goal,
+  allowed = () => true,
+  onFrame,
+) {
   if (typeof goal !== "string" || !goal.trim() || goal.length > 900)
     throw Object.assign(Error(), {
       status: 400,
@@ -103,6 +109,10 @@ export async function drivePreview(page, env, goal) {
     if (!target) break;
     const value =
       typeof action.value === "string" ? action.value.slice(0, 120) : null;
+    if (!(await allowed())) {
+      steps.push("Controllo passato all’utente.");
+      break;
+    }
     const success = await frame.evaluate(
       ({ id, fill, value }) => {
         const e = document.querySelectorAll(
@@ -138,6 +148,7 @@ export async function drivePreview(page, env, goal) {
         (target.label || target.tag),
     );
     await new Promise((resolve) => setTimeout(resolve, 240));
+    if (onFrame) await onFrame();
     const visible = await frame.evaluate(() =>
       document.body.innerText.slice(0, 1600),
     );
