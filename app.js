@@ -1,4 +1,4 @@
-import { context } from "./models.js";
+import { context, conversation } from "./models.js";
 import {
   createIcons,
   createElement,
@@ -252,8 +252,9 @@ async function initialize(account) {
 function update() {
   $("mark").replaceChildren(createElement(styles[key][0]));
   $("mark").style.color = styles[key][1];
-  $("modelName").textContent =
-    mediaModels[mode] ? modes[mode][0] : profiles[key].label;
+  $("modelName").textContent = mediaModels[mode]
+    ? modes[mode][0]
+    : profiles[key].label;
   $("mode").replaceChildren(
     createElement(modes[mode][1]),
     node("span", modes[mode][0]),
@@ -343,12 +344,7 @@ function models() {
   show(
     "Modelli Orion",
     ...Object.entries(profiles).map(([k, p]) =>
-      option(
-        p.label,
-        descriptions[k],
-        styles[k][0],
-        () => choose(k),
-      ),
+      option(p.label, descriptions[k], styles[k][0], () => choose(k)),
     ),
     node(
       "p",
@@ -524,7 +520,7 @@ function download(s) {
           s.title +
           "\n" +
           s.messages
-            .map((m) => "\n## " + m.modelType + "\n\n" + m.text + "\n")
+            .map((m) => "\n## " + displayName(m) + "\n\n" + m.text + "\n")
             .join(""),
       ],
       { type: "text/markdown" },
@@ -714,7 +710,7 @@ function render() {
     else {
       const body = node("div");
       body.innerHTML = markdown(m.text);
-      row.append(node("div", m.modelType + " · " + m.time, "meta"), body);
+      row.append(node("div", displayName(m) + " · " + m.time, "meta"), body);
       for (const pre of body.querySelectorAll("pre"))
         pre.before(button("Copia codice", () => copy(pre.textContent), Copy));
       if (m.media) {
@@ -726,10 +722,7 @@ function render() {
         const details = node("details"),
           content = node("div");
         content.innerHTML = markdown(d.text);
-        details.append(
-          node("summary", i ? "Revisione" : "Proposta"),
-          content,
-        );
+        details.append(node("summary", i ? "Revisione" : "Proposta"), content);
         row.append(details);
       }
       row.append(button("Copia", () => copy(m.text), Copy));
@@ -799,6 +792,10 @@ const apiOrigin =
   location.hostname === "orion-ai.it"
     ? "https://orionai-interface.dev-ryzn.workers.dev"
     : location.origin;
+function displayName(m) {
+  if (!m.media) return m.modelType;
+  return /wan|video/i.test(m.modelType) ? "Orion Video" : "Orion Immagini";
+}
 async function remote(input) {
   const response = await fetch(apiOrigin + "/api/generate", {
     method: "POST",
@@ -810,12 +807,16 @@ async function remote(input) {
     },
     body: JSON.stringify({
       ...input,
-      history: mediaModels[input.mode]
-        ? [{ sender: "user", text: input.history.at(-1).text }]
-        : context(input.history, profiles[input.key].context).map((m) => ({
-            sender: m.role === "user" ? "user" : "ai",
-            text: m.content,
-          })),
+      history:
+        input.mode === "video"
+          ? [{ sender: "user", text: input.history.at(-1).text }]
+          : context(
+              input.history,
+              input.mode === "image" ? 12000 : profiles[input.key].context,
+            ).map((m) => ({
+              sender: m.role === "user" ? "user" : "ai",
+              text: m.content,
+            })),
     }),
     signal: input.signal,
   });
@@ -827,9 +828,16 @@ async function remote(input) {
         response.status +
         ". Servizio temporaneamente non disponibile.",
     );
-  return mediaModels[input.mode]
-    ? { blob: await response.blob(), text: "Creazione completata" }
-    : response.json();
+  if (
+    !mediaModels[input.mode] ||
+    response.headers.get("content-type")?.includes("application/json")
+  )
+    return response.json();
+  return {
+    blob: await response.blob(),
+    text: "Creazione completata",
+    scene: decodeURIComponent(response.headers.get("X-Orion-Scene") || ""),
+  };
 }
 async function send() {
   if (!ready)
@@ -889,11 +897,10 @@ async function send() {
   progress("Elaborazione…");
   update();
   try {
-    const history = media
-      ? [human]
-      : chat.messages
-          .filter((m) => !m.media && !m.mediaPrompt && !m.failed)
-          .slice(-80);
+    const history = [
+      ...conversation(chat.messages.slice(0, -1)).slice(-79),
+      { sender: "user", text },
+    ];
     const input = {
       key,
       mode: kind,
@@ -908,6 +915,11 @@ async function send() {
     if (!state.chats.includes(chat)) return;
     if (!reply.text?.trim()) throw Error("Risposta vuota. Riprova.");
     const m = { sender: "ai", modelType: label, text: reply.text, time: now() };
+    if (media && !reply.blob) {
+      human.mediaPrompt = false;
+      m.modelType = "Orion";
+    }
+    if (reply.scene) m.scene = reply.scene;
     if (reply.discussion) m.discussion = reply.discussion;
     if (reply.blob) {
       const asset = { id: id(), kind, blob: reply.blob, prompt: text };

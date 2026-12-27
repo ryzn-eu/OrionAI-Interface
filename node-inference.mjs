@@ -21,7 +21,7 @@ export function connect(value) {
 }
 function failure(status) {
   if ([401, 403].includes(status))
-    return "Verifica il token Hugging Face e il permesso Inference Providers.";
+    return "Servizio temporaneamente non disponibile.";
   if (status === 402) return "Crediti Hugging Face insufficienti.";
   if (status === 429)
     return "Limite del provider raggiunto. Attendi prima di riprovare.";

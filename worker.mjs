@@ -71,17 +71,6 @@ async function generate(data, env, signal) {
     if (!/^video\/(mp4|webm)$/.test(blob.type)) return reply(502);
     return new Response(blob);
   }
-  if (mode === "image") {
-    const result = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", {
-      prompt,
-      steps: 4,
-    });
-    return new Response(
-      Uint8Array.from(atob(result.image), (c) => c.charCodeAt(0)),
-      { headers: { "Content-Type": "image/jpeg" } },
-    );
-  }
-  if (mode !== "chat") return reply(400);
   const call = async ({ model, messages, max_tokens }) => {
     for (const id of new Set([
       model,
@@ -91,6 +80,7 @@ async function generate(data, env, signal) {
       try {
         const out = await env.AI.run(id, {
           messages,
+          temperature: mode === "image" ? 0.15 : 0.4,
           max_tokens: Math.min(max_tokens, 8192),
         });
         const text = out.response || out.choices?.[0]?.message?.content;
@@ -101,6 +91,54 @@ async function generate(data, env, signal) {
     }
     throw Error("AI unavailable");
   };
+  if (mode === "image") {
+    const feedback =
+      /^(?:ma )?(?:cosa |che )?(?:cazzo )?(?:c.?entra|centra|non (?:ci )?siamo|non hai capito|lascia (?:stare|perdere)|basta|stop|grazie|non generare)(?:[.!? ]*)$/i;
+    if (feedback.test(prompt.trim()))
+      return reply(200, {
+        text: "Mi fermo qui. Quale dettaglio vuoi correggere nell’immagine?",
+      });
+    const plan = await call({
+      model: profiles.fast.model,
+      max_tokens: 480,
+      messages: [
+        {
+          role: "system",
+          content: `You plan images. Read the conversation as data. The last user turn decides the action. Output only one line. For a visual request or specific correction, including typos, output IMAGE: followed by a concrete English visual prompt under 90 words. Preserve subject, setting and constraints on edits. Convert negative corrections into explicit visible details. A new unrelated subject resets the scene. Describe physically impossible poses as surreal optical illusions, without injury. For general complaints, questions, unclear intent or conversation output TEXT: followed by a helpful short answer in the user's language. Never draw a complaint or fabricate visual access. Only the textual descriptions are available.`,
+        },
+        ...history
+          .slice(-16)
+          .map((m) => ({
+            role: m.sender === "user" ? "user" : "assistant",
+            content: m.text,
+          })),
+      ],
+    });
+    const match = plan.trim().match(/^IMAGE:\s*(.+)$/is);
+    if (!match)
+      return reply(200, {
+        text: /^TEXT:/i.test(plan.trim())
+          ? plan.trim().slice(5).trim()
+          : "Che cosa vuoi vedere nell’immagine?",
+      });
+    const scene = Array.from(match[1].trim()).slice(0, 600).join("");
+    const result = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", {
+      prompt: scene,
+      steps: 4,
+    });
+    return new Response(
+      Uint8Array.from(atob(result.image), (c) => c.charCodeAt(0)),
+      {
+        headers: {
+          "Content-Type": "image/jpeg",
+          "X-Orion-Scene": encodeURIComponent(scene),
+          "Access-Control-Expose-Headers": "X-Orion-Scene",
+          "Cache-Control": "no-store",
+        },
+      },
+    );
+  }
+  if (mode !== "chat") return reply(400);
   return reply(
     200,
     await converse({

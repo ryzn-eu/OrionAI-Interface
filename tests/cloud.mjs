@@ -79,3 +79,48 @@ test("CORS Orion e isolamento origini", async () => {
   assert.equal(bad.status, 403);
   assert.equal(bad.headers.get("Access-Control-Allow-Origin"), null);
 });
+test("Correzione con contesto e interruzione senza generare", async () => {
+  const history = [
+    { sender: "user", text: "crea un cane storto" },
+    { sender: "ai", text: "foto di un cane" },
+  ];
+  const calls = [];
+  const env = {
+    LIMIT: { limit: () => ({ success: true }) },
+    AI: {
+      run(model, inputs) {
+        calls.push(inputs);
+        return inputs.messages
+          ? { response: "IMAGE: dog tilting its head" }
+          : { image: "YQ==" };
+      },
+    },
+  };
+  async function send(text) {
+    const body = JSON.stringify({
+      key: "fast",
+      mode: "image",
+      history: [...history, { sender: "user", text }],
+    });
+    return worker.fetch(
+      new Request("https://orion-ai.it/api/generate", {
+        method: "POST",
+        body,
+        headers: {
+          "Content-Length": Buffer.byteLength(body),
+          "Content-Type": "application/json",
+        },
+      }),
+      env,
+    );
+  }
+  const r = await send("nen e storto");
+  assert.match(calls[0].messages[1].content, /cane/);
+  assert.match(calls[1].prompt, /dog/);
+  assert.equal(
+    decodeURIComponent(r.headers.get("X-Orion-Scene")),
+    calls[1].prompt,
+  );
+  assert.ok((await (await send("cosa cazzo centra")).json()).text);
+  assert.equal(calls.length, 2);
+});

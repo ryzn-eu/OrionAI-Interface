@@ -150,7 +150,7 @@ export function createApp({
       requireValue(req.method === "GET" || req.method === "HEAD", 405);
       const file = path === "/" ? "/index.html" : path;
       requireValue(
-        /^\/(index\.html|orion\.png|mark\.svg|aurora\.webp|studio\.css|manrope\.woff2|dist\/(app|lib-[A-Z0-9]+)\.js)$/.test(
+        /^\/(index\.html|orion\.png|mark\.svg|aurora\.webp|studio\.css|manrope\.woff2|dist\/(app|orion|lib-[A-Z0-9]+)\.js)$/.test(
           file,
         ),
         404,
