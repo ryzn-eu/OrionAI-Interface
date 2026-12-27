@@ -4,6 +4,8 @@ mkdirSync("public", { recursive: true });
 mkdirSync("public/dist", { recursive: true });
 for (const file of [
   "dist/orion.js",
+  "dist/host.js",
+  "dist/runtime.js",
   "studio.css",
   "aurora.webp",
   "orion.png",

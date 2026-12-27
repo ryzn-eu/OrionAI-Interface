@@ -1,3 +1,4 @@
+import { developerGuide, shell } from "./magicants/project.mjs";
 import { orionReference } from "./orion-history.js";
 import { exchange } from "./github.mjs";
 import { accountRequest, fulfill, permit, resolveAccount } from "./billing.mjs";
@@ -20,15 +21,20 @@ export class PublishedApp {
   constructor(ctx) {
     this.sql = ctx.storage.sql;
     this.sql.exec(
+      "CREATE TABLE IF NOT EXISTS visitors (visitor TEXT PRIMARY KEY, payload TEXT NOT NULL)",
+    );
+    this.sql.exec(
       "CREATE TABLE IF NOT EXISTS app (id INTEGER PRIMARY KEY, path TEXT, html TEXT)",
     );
   }
   async fetch(req) {
     const path = new URL(req.url).pathname;
     const html = req.method === "PUT" ? await req.text() : null;
+    const data = req.method === "POST" ? await req.json() : null;
     const row = this.sql.exec("SELECT * FROM app WHERE id=1").toArray()[0];
     if (req.method === "DELETE") {
       this.sql.exec("UPDATE app SET html=NULL");
+      this.sql.exec("DELETE FROM visitors");
       return reply(200, { url: "" });
     }
     if (html !== null) {
@@ -36,7 +42,40 @@ export class PublishedApp {
       this.sql.exec("INSERT OR REPLACE INTO app VALUES(1,?,?)", stable, html);
       return reply(200, { url: new URL(req.url).origin + stable });
     }
-    if (!row?.html || path !== row.path) return reply(404);
+    if (!row?.html) return reply(404);
+    if (row.html.startsWith("react:")) {
+      if (req.method === "GET" && path === row.path)
+        return shell(row.html.slice(6));
+      if (req.method !== "POST" || path !== row.path + "/data")
+        return reply(404);
+      if (
+        typeof data?.visitor !== "string" ||
+        !/^([a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12})$/.test(
+          data.visitor,
+        )
+      )
+        return reply(400);
+      const old = this.sql
+        .exec("SELECT payload FROM visitors WHERE visitor=?", data.visitor)
+        .toArray()[0];
+      if (!Object.hasOwn(data, "value"))
+        return reply(200, { value: old ? JSON.parse(old.payload) : null });
+      const json = JSON.stringify(data.value);
+      if (new TextEncoder().encode(json).length > 65536) return reply(413);
+      if (
+        !old &&
+        this.sql.exec("SELECT count(*) AS n FROM visitors").toArray()[0].n >=
+          1000
+      )
+        return reply(507);
+      this.sql.exec(
+        "INSERT OR REPLACE INTO visitors VALUES(?,?)",
+        data.visitor,
+        json,
+      );
+      return reply(200, { saved: true });
+    }
+    if (path !== row.path || req.method !== "GET") return reply(404);
     return new Response(row.html, {
       headers: {
         "Content-Type": "text/html; charset=utf-8",
@@ -155,6 +194,7 @@ async function generate(data, env, signal, progress = () => {}) {
       language,
       debate: debate === true,
       voice: data.voice === true,
+      guide: data.dev === true && key === "mostro" ? developerGuide : "",
       signal,
       progress,
       call,
@@ -166,14 +206,38 @@ const router = {
     const url = new URL(req.url),
       path = url.pathname;
     const match = path.match(
-      /^\/[a-z0-9-]{1,42}\/[a-z0-9-]{1,42}\/([a-f0-9]{32})$/,
+      /^\/[a-z0-9-]{1,42}\/[a-z0-9-]{1,42}\/([a-f0-9]{32})(\/data)?$/,
     );
+    if (match?.[2]) {
+      if (
+        req.method !== "POST" ||
+        req.headers.get("origin") !== url.origin ||
+        req.headers.get("content-type") !== "application/json"
+      )
+        return reply(403);
+      const size = Number(req.headers.get("content-length"));
+      if (!size || size > 66000) return reply(413);
+      if (
+        !(
+          await env.INTERACTIVE.limit({
+            key: req.headers.get("cf-connecting-ip") || "guest",
+          })
+        ).success
+      )
+        return reply(429);
+      try {
+        return await env.APPS.getByName(match[1]).fetch(req);
+      } catch {
+        return reply(400);
+      }
+    }
     if (match && req.method === "GET")
       return env.APPS.getByName(match[1]).fetch(url.href);
     if (!path.startsWith("/api/")) return env.ASSETS.fetch(req);
     if (path === "/api/health")
       return reply(200, {
         service: "orion",
+        magicantsDev: !!env.APPS,
         voice: !!env.AI,
         knowledge: "horizon-seven-years-v1",
         publishing: !!env.APPS,
@@ -317,10 +381,16 @@ const router = {
         return await run();
       }
       const uid = await identify(req.headers.get("authorization") || "");
-      const { project, html, remove, username, name } = data;
+      const { project, html, remove, username, name, source } = data;
+      const react =
+        typeof source === "string" &&
+        source.length <= 100000 &&
+        /function\s+App\s*\(/.test(source);
       if (
         !/^[a-f0-9-]{36}$/.test(project) ||
-        (!remove && (typeof html !== "string" || !/<html[ >]/i.test(html)))
+        (!remove &&
+          !react &&
+          (typeof html !== "string" || !/<html[ >]/i.test(html)))
       )
         return reply(400);
       const bytes = await crypto.subtle.digest(
@@ -334,7 +404,9 @@ const router = {
         "/" + slug(username, "utente") + "/" + slug(name, "app") + "/" + id;
       return await env.APPS.getByName(id).fetch(
         url.origin + route,
-        remove ? { method: "DELETE" } : { method: "PUT", body: html },
+        remove
+          ? { method: "DELETE" }
+          : { method: "PUT", body: react ? "react:" + source : html },
       );
     } catch (e) {
       if (e.public) return reply(e.status, { error: e.public });

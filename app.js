@@ -97,7 +97,8 @@ createIcons({ icons });
 const form = $("cmdInput"),
   panel = $("panel"),
   modal = $("modal");
-let publishing = false,
+let dev = false,
+  publishing = false,
   user = null,
   ready = false,
   state = { chats: [], tasks: [], notes: "" },
@@ -128,7 +129,7 @@ const styles = {
 const templates = [
   [
     CodeXml,
-    "Crea un’app",
+    "Crea app",
     "Progetta una dashboard per monitorare le spese mensili.",
     "mostro",
     "chat",
@@ -263,6 +264,7 @@ async function initialize(account) {
   }
 }
 function update() {
+  $("devBadge").hidden = !dev;
   $("mark").replaceChildren(createElement(styles[key][0]));
   $("mark").style.color = styles[key][1];
   $("modelName").textContent = mediaModels[mode]
@@ -273,6 +275,7 @@ function update() {
     node("span", modes[mode][0]),
     createElement(ChevronDown),
   );
+  $("debate").hidden = dev;
   $("debate").disabled = mode !== "chat" || key === "infinity";
   $("debate").setAttribute(
     "aria-pressed",
@@ -292,11 +295,12 @@ function update() {
         X,
       ),
     );
-  form.placeholder =
-    {
-      image: "Descrivi il soggetto, la luce e lo stile…",
-      video: "Descrivi la scena e il movimento della camera…",
-    }[mode] || "Chiedi qualcosa a Orion…";
+  form.placeholder = dev
+    ? "Descrivi l’app che vuoi creare…"
+    : {
+        image: "Descrivi il soggetto, la luce e lo stile…",
+        video: "Descrivi la scena e il movimento della camera…",
+      }[mode] || "Chiedi qualcosa a Orion…";
   for (const b of $("cards").children)
     b.setAttribute(
       "aria-pressed",
@@ -306,6 +310,7 @@ function update() {
   $("btnSend").setAttribute("aria-label", job ? "Interrompi" : "Invia");
 }
 function choose(k, m = "chat") {
+  if (dev) newChat();
   key = k;
   mode = m;
   if (mediaModels[m]) attachment = null;
@@ -326,8 +331,8 @@ function suggestions() {
   $("prompts").replaceChildren();
   for (const [icon, title, text, k, m] of templates.slice(offset, offset + 3)) {
     const b = button("", () => {
+      if (title === "Crea app") return startDev();
       choose(k, m);
-      if (title === "Crea un’app") return studio(text);
       form.value = text;
       form.focus();
       form.select();
@@ -426,6 +431,9 @@ function settings() {
     node("p", "Lingua delle risposte"),
     lang,
     button("Account e sincronizzazione", account, UserRound),
+    ...(localStorage.getItem("magicants.v1." + (user?.uid || "guest"))
+      ? [button("Progetti HTML precedenti", () => studio(), CodeXml)]
+      : []),
     node(
       "p",
       user
@@ -441,6 +449,7 @@ function settings() {
     panel.append(button("Riprova sincronizzazione", () => initialize(user)));
 }
 function newChat() {
+  dev = false;
   close();
   current = null;
   $("conversation").hidden = true;
@@ -456,6 +465,11 @@ function newChat() {
 }
 $("new").onclick = $("fresh").onclick = newChat;
 function openChat(s) {
+  dev = !!s.dev;
+  if (dev) {
+    key = "mostro";
+    mode = "chat";
+  }
   close();
   current = s;
   $("home").hidden = true;
@@ -740,9 +754,18 @@ function render() {
     if (m.sender === "user") row.textContent = m.text;
     else {
       const body = node("div");
-      body.innerHTML = markdown(m.text);
+      const source =
+        dev &&
+        m.text.match(
+          /```(?:tsx|jsx|typescript|javascript|js|ts)?[ \t]*\r?\n([\s\S]*?)```/i,
+        );
+      const project = source && /function\s+App\s*\(/.test(source[1]);
+      body.innerHTML = markdown(
+        project ? m.text.replace(source[0], "") : m.text,
+      );
       if (m.steps) row.append(activityRow(m.steps));
       row.append(node("div", displayName(m) + " · " + m.time, "meta"), body);
+      if (project) row.append(projectCard(current, source[1]));
       for (const pre of body.querySelectorAll("pre"))
         pre.before(button("Copia codice", () => copy(pre.textContent), Copy));
       if (m.media) {
@@ -946,6 +969,10 @@ async function send(voice = false) {
     modelType: "Tu",
     mediaPrompt: media,
   };
+  if (chat.dev && !state.chats.includes(chat)) {
+    chat.title = raw.slice(0, 55);
+    state.chats.unshift(chat);
+  }
   chat.messages.push(human);
   commit("chats", chat);
   openChat(chat);
@@ -970,8 +997,9 @@ async function send(voice = false) {
   };
   const steps = [];
   const coding =
-    key === "mostro" &&
-    /\b(app|html|codice|sito|gioco|script|pagina)\b/i.test(text);
+    !!chat.dev ||
+    (key === "mostro" &&
+      /\b(app|html|codice|sito|gioco|script|pagina)\b/i.test(text));
   const task =
     kind === "image"
       ? ["Interpreto la descrizione dell’immagine…", "Immagine generata"]
@@ -1001,7 +1029,8 @@ async function send(voice = false) {
       voice,
       language,
       history,
-      debate: kind === "chat" && debate,
+      dev: !!chat.dev,
+      debate: !chat.dev && kind === "chat" && debate,
       activity: true,
       signal,
       progress,
@@ -1076,7 +1105,154 @@ fetch(apiOrigin + "/api/health")
   })
   .catch(() => {});
 
-$("builder").onclick = () => studio();
+$("builder").onclick = startDev;
+function startDev() {
+  if (job) return toast("Attendi la risposta oppure interrompi la richiesta.");
+  newChat();
+  const chat = {
+    id: "sess_" + id(),
+    title: "Nuova app",
+    dev: true,
+    project: id(),
+    date: new Date().toLocaleDateString(),
+    messages: [
+      {
+        sender: "ai",
+        modelType: "Orion Magicants",
+        time: "DEV",
+        text: "## Che app vuoi creare?\nDescrivi **a chi serve**, le **azioni principali** e i **dati da salvare**. Se hai uno stile in mente, indicamelo.\n\nPer esempio, «Crea un gestore delle spese con categorie, grafico mensile e budget».\n\nPreparerò un’anteprima React con un modulo Rust. Quando pubblichi, Cloudflare salva i dati separatamente per ogni browser.",
+      },
+    ],
+  };
+  openChat(chat);
+  form.focus();
+}
+let hostReady;
+function loadHost() {
+  if (!hostReady)
+    hostReady = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "/dist/host.js";
+      script.onload = () => resolve(window.MagicantsHost);
+      script.onerror = () => {
+        hostReady = null;
+        reject(Error("Runtime non disponibile."));
+      };
+      document.head.append(script);
+    });
+  return hostReady;
+}
+function projectCard(chat, source) {
+  const card = node("section", null, "devProject"),
+    bar = node("div", null, "devBar"),
+    frame = node("iframe"),
+    code = node("pre", source),
+    status = node("small"),
+    link = node("a");
+  code.hidden = true;
+  frame.title = "Anteprima React";
+  frame.hidden = true;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  function refreshLink() {
+    link.hidden = !chat.appUrl;
+    if (/^https:\/\//.test(chat.appUrl || "")) {
+      link.href = chat.appUrl;
+      link.textContent = "Apri app ↗";
+    }
+    withdraw.hidden = !chat.appUrl;
+  }
+  async function publish(remove) {
+    if (!user) return toast("Accedi con Google per pubblicare.");
+    if (!publishing) return toast("Cloudflare non disponibile.");
+    if (
+      !confirm(
+        remove
+          ? "Ritirare l’app e cancellare i dati dei visitatori?"
+          : "Pubblicare questa versione e il suo codice su un link pubblico?",
+      )
+    )
+      return;
+    const owner = user.uid;
+    publishButton.disabled = withdraw.disabled = true;
+    status.textContent = remove ? "Ritiro…" : "Pubblicazione…";
+    try {
+      const response = await fetch(apiOrigin + "/api/publish", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + (await db.bearer()),
+        },
+        body: JSON.stringify({
+          project: chat.project,
+          name: chat.title,
+          username: user.displayName?.split(" ")[0],
+          source,
+          remove,
+        }),
+      });
+      if (!response.ok)
+        throw Error("Operazione non riuscita · " + response.status);
+      const result = await response.json();
+      if (user?.uid !== owner || !state.chats.includes(chat)) return;
+      chat.appUrl = result.url || "";
+      commit("chats", chat);
+      render();
+    } catch (e) {
+      status.textContent = e.message;
+    } finally {
+      publishButton.disabled = withdraw.disabled = false;
+    }
+  }
+  const publishButton = button("Pubblica", () => publish(false), ArrowUpRight),
+    withdraw = button("Ritira", () => publish(true));
+  bar.append(
+    button(
+      "Anteprima",
+      async () => {
+        code.hidden = true;
+        if (!frame.hidden) {
+          frame.hidden = true;
+          return;
+        }
+        frame.hidden = false;
+        try {
+          if (!frame.srcdoc) await (await loadHost()).mount(frame, source);
+          status.textContent = "Anteprima locale · dati temporanei";
+        } catch (e) {
+          frame.hidden = true;
+          status.textContent = "Errore di compilazione · " + e.message;
+        }
+      },
+      CodeXml,
+    ),
+    button("Codice", () => {
+      frame.hidden = true;
+      code.hidden = !code.hidden;
+    }),
+    button("Copia TSX", () => copy(source), Copy),
+    publishButton,
+    withdraw,
+    link,
+  );
+  refreshLink();
+  card.append(
+    node("strong", "React · Rust / Wasm · Cloudflare SQLite"),
+    bar,
+    status,
+    frame,
+    code,
+  );
+  return card;
+}
+window.addEventListener("message", (e) => {
+  if (e.origin !== "null" || e.data?.kind !== "error") return;
+  for (const frame of document.querySelectorAll(".devProject iframe"))
+    if (frame.contentWindow === e.source)
+      frame.previousElementSibling.textContent =
+        "Errore nell’app · " + String(e.data.message).slice(0, 200);
+});
+
 function studio(seed = "") {
   choose("mostro");
   const storage = "magicants.v1." + (user?.uid || "guest");

@@ -91,6 +91,7 @@ export async function converse({
   language,
   debate,
   voice = false,
+  guide = "",
   call,
   progress,
   signal,
@@ -105,6 +106,7 @@ export async function converse({
         role: "system",
         content:
           instructions(p, language) +
+          guide +
           (voice
             ? " Conversazione vocale. Usa frasi brevi e naturali, facili da ascoltare. Evita tabelle e Markdown salvo richiesta esplicita. "
             : " ") +

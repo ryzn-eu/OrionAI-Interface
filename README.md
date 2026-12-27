@@ -6,7 +6,7 @@ Il Worker serve il sito, le API e le app pubblicate. La chat e le immagini usano
 
 Usare Node 24, npm ci, npm run build e npx wrangler deploy. Per Workers Builds impostare npm run build come comando di build. Il deploy usa workers.dev. Collegare orion-ai.it solo dopo aver attivato la zona Cloudflare. Verificare /api/health e fare prove reali di inferenza e pubblicazione. Alcuni modelli richiedono un piano a pagamento. In caso di errore il Worker prova Qwen e Llama. Le richieste pubbliche sono limitate per IP e possono consumare crediti. Controllare i limiti dell’account prima di attivare il traffico.
 
-Magicants usa SQLite in Durable Objects. Il percorso pubblico contiene il primo nome del profilo e il nome del progetto normalizzati alla prima pubblicazione. I nomi sono descrittivi e non attestano l’identità. L’ID dipende dall’account verificato e dal progetto. Le app sono documenti HTML autonomi in sandbox senza rete. Le bozze restano nel browser.
+Magicants usa SQLite in Durable Objects. Il percorso pubblico contiene il primo nome del profilo e il nome del progetto normalizzati alla prima pubblicazione. I nomi sono descrittivi e non attestano l’identità. L’ID dipende dall’account verificato e dal progetto. Le app HTML precedenti restano disponibili in sandbox senza rete. Le bozze restano nel browser.
 
 ## Verifica
 
@@ -53,3 +53,11 @@ ORION_UID=uid-firebase ORION_ORIGIN=https://vm.example.org TUNNEL_FILE=/percorso
 Lo script crea una VM Ubuntu dedicata e restituisce il percorso privato di device.json. Integrare la voce UID nel segreto DEVICE_SESSIONS del Worker preservando le altre assegnazioni. Per abilitare i clic con conferma aggiungere alla configurazione linux il campo `"testControls":{"Avvia":"start"}` per il pulsante HTML con data-testid="start". Il gateway avvia soltanto app HTML offline in Chromium. Il browser viene chiuso dopo 30 minuti e lo script elimina la propria VM. Rimuovere la voce scaduta e il file locale dopo l’uso. Se l’host si arresta durante la sessione verificare con multipass list ed eliminare la VM residua.
 
 Per verificare il gateway senza tunnel usare python3 tests/linux_gateway.py con Playwright e Chromium installati. La miniatura remota si aggiorna ogni 1,6 secondi quando la scheda è visibile e libera da comandi. Durante le prove web il Worker invia anche una schermata dopo ogni azione. Il passaggio di controllo interrompe le azioni successive dell’agente web, ma un clic già inviato può terminare.
+
+## Crea app con Magicants DEV
+
+Il pulsante Crea app avvia una chat Magicants dedicata. L’anteprima esegue il componente TSX in un iframe isolato, con React e un modulo Rust compilato in WebAssembly. Le istruzioni per ricompilare il modulo sono nella prima riga di magicants/engine.rs. Il build ordinario usa il binario incluso.
+
+La pubblicazione richiede l’account Orion e la conferma dell’autore. Il codice pubblicato è pubblico. Il progetto mantiene lo stesso URL durante gli aggiornamenti. Il componente può usare una sola chiamata a useCloudState per memorizzare un documento JSON per browser. L’anteprima è temporanea. In produzione, la pagina esterna inoltra gli aggiornamenti al Durable Object SQLite del progetto. Ogni browser conserva in localStorage un identificatore casuale che consente l’accesso ai suoi dati. Cancellandolo si perde l’accesso. Evitare dati sensibili. Limiti per progetto di 1.000 identificatori con dati e 64 KiB di JSON per identificatore. Il ritiro elimina i dati. Le modifiche allo schema richiedono compatibilità con i dati precedenti.
+
+Il codice generato gira nel browser. Il Worker fornisce l’API predefinita per la persistenza e non esegue codice server arbitrario. Il modulo Rust offre percent, money e hash. Per verificare l’interfaccia avviare un server statico sulla directory public dopo npm run build e passare il relativo URL con slash finale a python3 tests/dev_ui.py.
