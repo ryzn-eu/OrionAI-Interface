@@ -29,7 +29,7 @@ export class PublishedApp {
     if (html !== null) {
       const stable = row?.path || path;
       this.sql.exec("INSERT OR REPLACE INTO app VALUES(1,?,?)", stable, html);
-      return reply(200, { url: "https://orion-ai.it" + stable });
+      return reply(200, { url: new URL(req.url).origin + stable });
     }
     if (!row?.html || path !== row.path) return reply(404);
     return new Response(row.html, {

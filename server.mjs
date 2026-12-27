@@ -155,7 +155,7 @@ export function createApp({
         ),
         404,
       );
-      let content = await readFile(new URL("." + file, import.meta.url));
+      let content = await readFile(new URL("./public" + file, import.meta.url));
       if (file === "/index.html")
         content = content
           .toString()

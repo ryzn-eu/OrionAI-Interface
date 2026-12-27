@@ -5,14 +5,14 @@
     "@mlc-ai/web-llm": "0.2.89",
     "dompurify": "3.5.2",
     "esbuild": "0.28.2",
-    "firebase": "11.10.0",
+    "firebase": "13.5.1",
     "lucide": "1.96.0",
     "marked": "18.4.4",
     "prettier": "3.10.3"
   },
   "private": true,
   "scripts": {
-    "build": "esbuild app.js --bundle --splitting --format=esm --outdir=dist --minify --legal-comments=eof && node assets.mjs",
+    "build": "esbuild app.js --bundle --splitting --format=esm --outdir=public/dist --minify --legal-comments=eof && node assets.mjs",
     "test": "node --test tests/*.mjs",
     "catalog": "node check-catalog.mjs",
     "start": "node server.mjs"

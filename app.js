@@ -989,8 +989,10 @@ function studio(seed = "") {
     link.textContent = "";
     link.removeAttribute("href");
     if (
-      /^https:\/\/orion-ai\.it\/[a-z0-9-]+\/[a-z0-9-]+\/[a-f0-9]{32}$/.test(
-        item.url,
+      typeof item.url === "string" &&
+      item.url.startsWith(location.origin + "/") &&
+      /^\/[a-z0-9-]+\/[a-z0-9-]+\/[a-f0-9]{32}$/.test(
+        item.url.slice(location.origin.length),
       )
     ) {
       link.href = item.url;

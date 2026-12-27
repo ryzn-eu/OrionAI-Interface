@@ -14,7 +14,7 @@ test("Pubblicazione isolata, aggiornamento e ritiro", async () => {
       },
     },
   });
-  const url = "https://orion-ai.it/alfa/test/" + "a".repeat(32);
+  const url = "https://orionai-interface.example.workers.dev/alfa/test/" + "a".repeat(32);
   const call = (method, body, path = url) =>
     obj.fetch(new Request(path, { method, body }));
   assert.equal((await (await call("PUT", "<html>1")).json()).url, url);

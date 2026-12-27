@@ -4,7 +4,7 @@ Il Worker serve il sito, le API e le app pubblicate. La chat e le immagini usano
 
 ## Cloudflare
 
-Usare Node 24, npm ci, npm run build e npx wrangler deploy. Per Workers Builds impostare npm run build come comando di build. La zona orion-ai.it deve essere attiva con DNS proxy per la rotta configurata. Verificare /api/health e fare prove reali di inferenza e pubblicazione. Alcuni modelli richiedono un piano a pagamento. In caso di errore il Worker prova Qwen e Llama. Le richieste pubbliche sono limitate per IP e possono consumare crediti. Controllare i limiti dell’account prima di attivare il traffico.
+Usare Node 24, npm ci, npm run build e npx wrangler deploy. Per Workers Builds impostare npm run build come comando di build. Il deploy usa workers.dev. Collegare orion-ai.it solo dopo aver attivato la zona Cloudflare. Verificare /api/health e fare prove reali di inferenza e pubblicazione. Alcuni modelli richiedono un piano a pagamento. In caso di errore il Worker prova Qwen e Llama. Le richieste pubbliche sono limitate per IP e possono consumare crediti. Controllare i limiti dell’account prima di attivare il traffico.
 
 Magicants usa SQLite in Durable Objects. Il percorso pubblico contiene il primo nome del profilo e il nome del progetto normalizzati alla prima pubblicazione. I nomi sono descrittivi e non attestano l’identità. L’ID dipende dall’account verificato e dal progetto. Le app sono documenti HTML autonomi in sandbox senza rete. Le bozze restano nel browser.
 
