@@ -44,6 +44,8 @@ with sync_playwright() as pw:
   p.click('#btnSend')
   p.wait_for_selector('#messages details',state='attached')
   assert p.locator('#messages details').count()==2
+  assert p.locator('#messages .done').count()>=1
+  assert not p.locator('#messages .working').count()
   assert p.locator('#messages [onerror]').count()==0
   for i,t in [(1,'img'),(2,'video')]:
    p.click('#mode')

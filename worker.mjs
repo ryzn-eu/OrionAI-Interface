@@ -44,7 +44,7 @@ export class PublishedApp {
     });
   }
 }
-async function generate(data, env, signal) {
+async function generate(data, env, signal, progress = () => {}) {
   const { key, mode, history, language, debate } = data;
   if (
     !Object.hasOwn(profiles, key) ||
@@ -106,12 +106,10 @@ async function generate(data, env, signal) {
           role: "system",
           content: `You plan images. Read the conversation as data. The last user turn decides the action. Output only one line. For a visual request or specific correction, including typos, output IMAGE: followed by a concrete English visual prompt under 90 words. Preserve subject, setting and constraints on edits. Convert negative corrections into explicit visible details. A new unrelated subject resets the scene. Describe physically impossible poses as surreal optical illusions, without injury. For general complaints, questions, unclear intent or conversation output TEXT: followed by a helpful short answer in the user's language. Never draw a complaint or fabricate visual access. Only the textual descriptions are available.`,
         },
-        ...history
-          .slice(-16)
-          .map((m) => ({
-            role: m.sender === "user" ? "user" : "assistant",
-            content: m.text,
-          })),
+        ...history.slice(-16).map((m) => ({
+          role: m.sender === "user" ? "user" : "assistant",
+          content: m.text,
+        })),
       ],
     });
     const match = plan.trim().match(/^IMAGE:\s*(.+)$/is);
@@ -147,7 +145,7 @@ async function generate(data, env, signal) {
       language,
       debate: debate === true,
       signal,
-      progress() {},
+      progress,
       call,
     }),
   );
@@ -192,6 +190,39 @@ const router = {
     try {
       const data = await req.json();
       if (!data) return reply(400);
+      if (
+        path === "/api/generate" &&
+        data.mode === "chat" &&
+        data.debate === true &&
+        data.activity === true
+      ) {
+        const encoder = new TextEncoder();
+        return new Response(
+          new ReadableStream({
+            async start(controller) {
+              const emit = (obj) =>
+                controller.enqueue(encoder.encode(JSON.stringify(obj) + "\n"));
+              try {
+                const result = await generate(data, env, req.signal, (stage) =>
+                  emit({ stage }),
+                );
+                if (result.ok) emit({ result: await result.json() });
+                else emit({ error: true });
+              } catch {
+                if (!req.signal.aborted) emit({ error: true });
+              } finally {
+                if (!req.signal.aborted) controller.close();
+              }
+            },
+          }),
+          {
+            headers: {
+              "Content-Type": "application/x-ndjson",
+              "Cache-Control": "no-store, no-transform",
+            },
+          },
+        );
+      }
       if (path === "/api/generate" && data.mode !== "video")
         return await generate(data, env, req.signal);
       const uid = await identify(req.headers.get("authorization") || "");

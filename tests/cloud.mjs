@@ -124,3 +124,35 @@ test("Correzione con contesto e interruzione senza generare", async () => {
   assert.ok((await (await send("cosa cazzo centra")).json()).text);
   assert.equal(calls.length, 2);
 });
+test("Fasi del confronto trasmesse in ordine", async () => {
+  const body = JSON.stringify({
+    activity: true,
+    debate: true,
+    mode: "chat",
+    key: "fast",
+    history: [{ sender: "user", text: "ciao" }],
+  });
+  const r = await worker.fetch(
+    new Request("https://orion-ai.it/api/generate", {
+      method: "POST",
+      body,
+      headers: {
+        "Content-Length": Buffer.byteLength(body),
+        "Content-Type": "application/json",
+      },
+    }),
+    {
+      LIMIT: { limit: () => ({ success: true }) },
+      AI: { run: async () => ({ response: "ok" }) },
+    },
+  );
+  const events = (await r.text())
+    .trim()
+    .split("\n")
+    .map((line) => JSON.parse(line));
+  assert.deepEqual(
+    events.slice(0, 3).map((e) => e.stage),
+    ["1/3 · Proposta", "2/3 · Revisione", "3/3 · Sintesi"],
+  );
+  assert.equal(events.at(-1).result.text, "ok");
+});

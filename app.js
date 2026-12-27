@@ -287,7 +287,6 @@ function update() {
     );
   $("btnSend").replaceChildren(createElement(job ? Square : ArrowUp));
   $("btnSend").setAttribute("aria-label", job ? "Interrompi" : "Invia");
-  $("progress").hidden = !job;
 }
 function choose(k, m = "chat") {
   key = k;
@@ -697,6 +696,19 @@ const copy = async (text) => {
     toast("Copia non disponibile. Seleziona il testo.");
   }
 };
+let activity = null;
+function activityRow(steps, active) {
+  const list = node("div", null, "activity");
+  for (const step of Object.values(steps || {}))
+    list.append(node("div", step, "done"));
+  if (active) {
+    const line = node("div", null, "working");
+    line.setAttribute("role", "status");
+    line.append(createElement(Zap), node("span", active));
+    list.append(line);
+  }
+  return list;
+}
 function render() {
   const box = $("messages");
   box.replaceChildren();
@@ -710,6 +722,7 @@ function render() {
     else {
       const body = node("div");
       body.innerHTML = markdown(m.text);
+      if (m.steps) row.append(activityRow(m.steps));
       row.append(node("div", displayName(m) + " · " + m.time, "meta"), body);
       for (const pre of body.querySelectorAll("pre"))
         pre.before(button("Copia codice", () => copy(pre.textContent), Copy));
@@ -740,7 +753,10 @@ function render() {
         ),
       );
     box.append(row);
+    if (m.failed && m.steps) box.append(activityRow(m.steps));
   }
+  if (activity?.chat === current)
+    box.append(activityRow(activity.steps, activity.active));
   requestAnimationFrame(
     () => ($("conversation").scrollTop = $("conversation").scrollHeight),
   );
@@ -820,6 +836,28 @@ async function remote(input) {
     }),
     signal: input.signal,
   });
+  if (response.headers.get("content-type")?.includes("application/x-ndjson")) {
+    const reader = response.body
+      .pipeThrough(new TextDecoderStream())
+      .getReader();
+    let pending = "",
+      result;
+    while (true) {
+      const chunk = await reader.read();
+      if (chunk.done) break;
+      pending += chunk.value;
+      const lines = pending.split("\n");
+      pending = lines.pop();
+      for (const line of lines) {
+        if (!line) continue;
+        const event = JSON.parse(line);
+        if (event.stage) input.progress(event.stage);
+        if (event.result) result = event.result;
+      }
+    }
+    if (!result) throw Error("Confronto interrotto. Riprova.");
+    return result;
+  }
   if (response.status === 401)
     throw Error("Accedi a Orion per usare questa funzione.");
   if (!response.ok)
@@ -891,10 +929,35 @@ async function send() {
     job.signal,
     AbortSignal.timeout(media ? 600000 : 360000),
   ]);
-  const progress = (t) => {
-    $("progress").textContent = t;
+  const stages = {
+    "1/3 · Proposta": ["Preparo una prima proposta…", "Proposta preparata"],
+    "2/3 · Revisione": ["Controllo la proposta…", "Revisione completata"],
+    "3/3 · Sintesi": [
+      "Integro le correzioni nella risposta…",
+      "Sintesi completata",
+    ],
   };
-  progress("Elaborazione…");
+  const steps = [];
+  const coding =
+    key === "mostro" &&
+    /\b(app|html|codice|sito|gioco|script|pagina)\b/i.test(text);
+  const task =
+    kind === "image"
+      ? ["Interpreto la descrizione dell’immagine…", "Immagine generata"]
+      : kind === "video"
+        ? ["Genero il video…", "Video generato"]
+        : coding
+          ? ["Preparo il codice…", "Risposta preparata"]
+          : ["Preparo la risposta…", "Risposta preparata"];
+  activity = { chat, steps, active: task[0], done: task[1] };
+  const progress = (stage) => {
+    const pair = stages[stage];
+    if (!pair) return;
+    if (activity.stage) steps.push(activity.done);
+    Object.assign(activity, { stage, active: pair[0], done: pair[1] });
+    if (current === chat) render();
+  };
+  if (current === chat) render();
   update();
   try {
     const history = [
@@ -907,9 +970,12 @@ async function send() {
       language,
       history,
       debate: kind === "chat" && debate,
+      activity: true,
       signal,
       progress,
     };
+    if (history.length > 1) steps.push("Contesto della chat incluso");
+    if (current === chat) render();
     const reply = await remote(input);
     signal.throwIfAborted();
     if (!state.chats.includes(chat)) return;
@@ -932,9 +998,12 @@ async function send() {
       }
     }
     if (!state.chats.includes(chat)) return;
+    steps.push(media && !reply.blob ? "Risposta preparata" : activity.done);
+    m.steps = steps;
     chat.messages.push(m);
   } catch (e) {
     human.failed = true;
+    if (steps.length) human.steps = steps;
     if (current === chat && !form.value) form.value = text;
     toast(
       signal.aborted
@@ -944,6 +1013,7 @@ async function send() {
           : e.message,
     );
   } finally {
+    activity = null;
     job = null;
     update();
     if (state.chats.includes(chat)) {

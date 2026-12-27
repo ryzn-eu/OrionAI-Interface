@@ -931,3 +931,12 @@ dialog:has(.atelier) {
     min-height: 80px;
   }
 }
+.activity {display:grid;gap:7px;margin:12px 0 18px;font-size:13px;line-height:1.55}
+.activity .done {color:#b4b1cc}
+.activity .done::before {content:"✓";margin-right:9px;color:#a89afc}
+.working {display:flex;align-items:center;gap:8px;color:#b29bff;font-weight:650;font-size:15px}
+.working svg {width:16px;height:16px;fill:currentColor;animation:pulseOrion 1.5s ease-in-out infinite}
+.working span {background:linear-gradient(105deg,#afa6da 38%,#fff 50%,#afa6da 62%) 100% 0 / 260% 100%;background-clip:text;color:transparent;animation:shineOrion 2.2s linear infinite}
+@keyframes shineOrion {to{background-position:0 0}}
+@keyframes pulseOrion {50%{opacity:.5}}
+@media(prefers-reduced-motion:reduce),(forced-colors:active){.working span,.working svg{animation:none;background:none;color:inherit}}
