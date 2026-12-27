@@ -8,7 +8,7 @@ export async function translate(req, env) {
     return new Response(null, { status: 400 });
   const source = groups[id];
   const cache = globalThis.caches?.default;
-  const key = url.origin + "/api/ui?v=3&lang=" + lang + "&group=" + id;
+  const key = url.origin + "/api/ui?v=4&lang=" + lang + "&group=" + id;
   const hit = await cache?.match(key);
   if (hit) return hit;
   if (
@@ -37,10 +37,14 @@ export async function translate(req, env) {
     response_format: { type: "json_object" },
   });
   const raw = result.response;
-  const data = typeof raw === "string" ? JSON.parse(raw) : raw;
+  const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
+  const data = parsed?.translations || parsed?.strings || parsed;
+  if (!data || typeof data !== "object")
+    return new Response(null, { status: 502 });
   const values = source.map((s, i) =>
     typeof data?.[i] === "string" &&
     data[i].trim() &&
+    !/EMPLARY|[\x27"]\d+[\x27"]\s*:|<script/i.test(data[i]) &&
     data[i].length < Math.max(120, s.length * 6)
       ? data[i].trim()
       : s,

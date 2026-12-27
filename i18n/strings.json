@@ -395,6 +395,7 @@
  [
   "Apro il dispositivo remoto…",
   "OrionCodex propone di premere «",
+  "Confermi questo singolo clic?",
   "Azione annullata. Nessun clic inviato.",
   "Sessione remota attiva. Non inserire password o dati sensibili.",
   "Avvia cloud",
@@ -431,10 +432,10 @@
   "Bozza recuperata.",
   "Salva",
   "Riapri",
-  "Premi Avvia cloud per aprire il dispositivo.",
-  "Formato web simulato. Premi Avvia cloud per interagire con Chromium su Cloudflare."
+  "Premi Avvia cloud per aprire il dispositivo."
  ],
  [
+  "Formato web simulato. Premi Avvia cloud per interagire con Chromium su Cloudflare.",
   "File e progetto",
   "Cosa creiamo?"
  ],
@@ -443,5 +444,22 @@
   "Premium",
   "Plus",
   "10 richieste Infinity"
+ ],
+ [
+  "Descrivi a chi serve, le azioni principali e i dati da salvare. Se hai uno stile in mente, indicamelo.",
+  "Per esempio, «Crea un gestore delle spese con categorie, grafico mensile e budget».",
+  "Preparerò un’anteprima React con un modulo Rust. Quando pubblichi, Cloudflare salva i dati separatamente per ogni browser.",
+  "crediti al giorno",
+  "Infinity al giorno",
+  "usi OrionCodex al giorno",
+  "/ mese",
+  "al mese",
+  "una tantum",
+  "I pacchetti non scadono a mezzanotte.",
+  "su",
+  "iOS nativo",
+  "iPhone · web",
+  "Orion Chat",
+  "Scrivi il tuo messaggio…"
  ]
 ]

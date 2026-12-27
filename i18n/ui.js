@@ -1,3 +1,4 @@
+import english from "./en.json" with { type: "json" };
 import { codes, locale, routeLocale, languageName, detect } from "./locale.js";
 import { core } from "./core.js";
 import groups from "./strings.json" with { type: "json" };
@@ -20,7 +21,7 @@ const store = new Map(),
   attrs = ["placeholder", "title", "aria-label"];
 let manual = !!(path() || saved()),
   onChange;
-const cacheKey = (lang, id) => "orion.ui.3." + lang + "." + id;
+const cacheKey = (lang, id) => "orion.ui.4." + lang + "." + id;
 function load(lang, id) {
   const key = cacheKey(lang, id);
   if (store.has(key)) return store.get(key);
@@ -38,7 +39,7 @@ function load(lang, id) {
   store.set(key, null);
   if (local && !path()) return null;
   fetch(
-    api + "/api/ui?lang=" + encodeURIComponent(lang) + "&group=" + id + "&v=3",
+    api + "/api/ui?lang=" + encodeURIComponent(lang) + "&group=" + id + "&v=4",
   )
     .then(async (r) => {
       if (!r.ok) throw Error();
@@ -55,12 +56,31 @@ function load(lang, id) {
       } catch {}
     })
     .catch(() => {
-      setTimeout(() => store.delete(key), 30000);
+      setTimeout(() => {
+        store.delete(key);
+        if (active === lang && !document.hidden) refresh();
+      }, 65000);
     });
   return null;
 }
 export function t(text) {
   if (active === "it" || !text) return text;
+  if (
+    [
+      "Orion",
+      "OrionCodex",
+      "Orion Chat",
+      "Infinity",
+      "Plus",
+      "Premium",
+      "Free",
+      "Firebase",
+      "GitHub",
+      "Cloudflare",
+      "Aura Più",
+    ].includes(text)
+  )
+    return text;
   const found = sourceMap.get(text);
   if (!found) return text;
   const [id, index] = found;
@@ -68,7 +88,9 @@ export function t(text) {
   const builtIn = core[base];
   if (id === 0 && builtIn && !/^zh-(Hant|TW|HK)/.test(active))
     return builtIn.split("|")[index];
-  return load(active, id)?.[index] || (id === 0 ? initial[index] : text);
+  const fallback = english[text] || (id === 0 ? initial[index] : text);
+  if (base === "en") return fallback;
+  return load(active, id)?.[index] || fallback;
 }
 function patch(item, attr) {
   const value = attr ? item.getAttribute(attr) : item.nodeValue;
@@ -76,8 +98,15 @@ function patch(item, attr) {
   const previous = original.get(item) || {};
   const raw = previous[attr]?.out === value ? previous[attr].raw : value;
   const src = raw.trim();
-  if (!sourceMap.has(src)) return;
-  const out = raw.replace(src, () => t(src));
+  const suffix = src.match(/^([0-9]+ )(.+)$/);
+  let translated;
+  if (sourceMap.has(src)) translated = t(src);
+  else if (suffix && sourceMap.has(suffix[2]))
+    translated = suffix[1] + t(suffix[2]);
+  else if (src.startsWith("✓ ") && sourceMap.has(src.slice(2)))
+    translated = "✓ " + t(src.slice(2));
+  else return;
+  const out = raw.replace(src, () => translated);
   previous[attr] = { raw, out };
   original.set(item, previous);
   if (out !== value) {
@@ -94,7 +123,7 @@ function refresh() {
         if (
           n.nodeType === 1 &&
           n.matches(
-            'svg,script,style,pre,code,[translate="no"],.user,#history button,#voiceText,#attachment,.operations,.message.ai>div:not(.activity,.meta,.devProject,.devWelcome)',
+            'svg,script,style,pre,code,[translate="no"],.user,#history button,#voiceText,#attachment,.operations .request,.message.ai>div:not(.activity,.meta,.devProject,.devWelcome)',
           )
         )
           return NodeFilter.FILTER_REJECT;
@@ -180,7 +209,9 @@ export function languagePicker(close) {
     "fa",
     "he",
   ];
-  const entries = [...new Set([...common, ...codes])];
+  const entries = [
+    ...new Set([...common, ...codes.filter((c) => c !== "und")]),
+  ];
   const display = new Intl.DisplayNames([active], {
     type: "language",
     fallback: "none",
@@ -234,7 +265,10 @@ export function languagePicker(close) {
 }
 export function installLocale(show, close, changed) {
   onChange = changed;
-  const open = () => show("Lingua", languagePicker(close));
+  const open = () => {
+    show("Lingua", languagePicker(close));
+    document.querySelector(".localePicker input")?.focus();
+  };
   document.getElementById("localeCode").onclick = open;
   function legal() {
     const hash = location.hash.slice(1);
@@ -271,3 +305,5 @@ export function installLocale(show, close, changed) {
   if (shouldDetect) auto();
   legal();
 }
+
+export const confirmUI = (text) => window.confirm(t(text));

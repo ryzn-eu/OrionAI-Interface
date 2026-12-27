@@ -61,3 +61,15 @@ Il pulsante Crea app avvia una chat Magicants dedicata. L’anteprima esegue il 
 La pubblicazione richiede l’account Orion e la conferma dell’autore. Il codice pubblicato è pubblico. Il progetto mantiene lo stesso URL durante gli aggiornamenti. Il componente può usare una sola chiamata a useCloudState per memorizzare un documento JSON per browser. L’anteprima è temporanea. In produzione, la pagina esterna inoltra gli aggiornamenti al Durable Object SQLite del progetto. Ogni browser conserva in localStorage un identificatore casuale che consente l’accesso ai suoi dati. Cancellandolo si perde l’accesso. Evitare dati sensibili. Limiti per progetto di 1.000 identificatori con dati e 64 KiB di JSON per identificatore. Il ritiro elimina i dati. Le modifiche allo schema richiedono compatibilità con i dati precedenti.
 
 Il codice generato gira nel browser. Il Worker fornisce l’API predefinita per la persistenza e non esegue codice server arbitrario. Il modulo Rust offre percent, money e hash. Per verificare l’interfaccia avviare un server statico sulla directory public dopo npm run build e passare il relativo URL con slash finale a python3 tests/dev_ui.py.
+
+## Lingue e informative
+
+Le rotte /it, /ro e le altre lingue usano codici ISO 639 e varianti BCP 47. Il percorso ha priorità sulla preferenza salvata. Alla prima visita senza selezione, /api/locale restituisce le lingue associate da CLDR al Paese stimato da Cloudflare. Il browser sceglie fra le lingue nazionali. Se la stima non è disponibile viene usata la lingua del browser. La scelta automatica è ripristinabile dal selettore in alto.
+
+Eseguire node i18n/generate.mjs per aggiornare il catalogo ISO, le corrispondenze territoriali e le pagine di ingresso GitHub Pages. I codici meno comuni sono gestiti dalla pagina 404 personalizzata su GitHub Pages. Il Worker e il server Node riconoscono direttamente le rotte linguistiche. Eseguire node i18n/extract.mjs dopo le modifiche ai testi, verificare i gruppi, aggiornare i dizionari e cambiare la versione della cache del sito e del Worker se cambia l’ordine dei gruppi.
+
+Le etichette principali usano traduzioni integrate. Altri testi predefiniti sono tradotti su richiesta da Workers AI e conservati in cache per una settimana. Il browser invia solo il codice lingua e il numero del gruppo di stringhe dell’interfaccia. Le chat e i dati privati non sono usati come input del servizio di traduzione dell’interfaccia. La disponibilità e la qualità dipendono dai modelli. Le traduzioni automatiche non sostituiscono la revisione linguistica o legale.
+
+Le sezioni #legal, #privacy, #cookies e #horizon descrivono le funzioni del sito e rimandano al Gruppo Horizon. L’organizzazione deve verificare identità e contatti del titolare, basi giuridiche, conservazione, trasferimenti e procedure di esercizio dei diritti per la propria configurazione. Il codice non certifica la conformità normativa.
+
+I progetti nativi e i limiti delle versioni di prova sono descritti in native/README.md.

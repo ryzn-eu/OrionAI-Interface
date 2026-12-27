@@ -1,3 +1,4 @@
+import { confirmUI, t } from "./i18n/ui.js";
 import { plans, priceFor, trialEnd, euros, pack } from "./plans.js";
 import { sandboxPolicy } from "./sandbox.js";
 import {
@@ -912,12 +913,15 @@ export function install({ $, db, getUser, show, close, account, apiOrigin }) {
       if (cmd === "agent" && !manual && result.proposal && nativeKey(what)) {
         const { label, nonce } = result.proposal;
         if (
-          !confirm(
-            "OrionCodex propone di premere «" +
+          !confirmUI(
+            t("OrionCodex propone di premere «") +
               label +
-              "» su " +
+              "» " +
+              t("su") +
+              " " +
               names[what] +
-              ". Confermi questo singolo clic?",
+              ". " +
+              t("Confermi questo singolo clic?"),
           )
         ) {
           notice.textContent = "Azione annullata. Nessun clic inviato.";
@@ -1019,7 +1023,7 @@ export function install({ $, db, getUser, show, close, account, apiOrigin }) {
         if (!/<html[ >]/i.test(editor.value))
           throw Error("Inserisci un documento HTML completo.");
         if (
-          !confirm(
+          !confirmUI(
             "Pubblicare questa pagina sul web? Chiunque abbia il link potrà aprirla.",
           )
         )
@@ -1044,7 +1048,7 @@ export function install({ $, db, getUser, show, close, account, apiOrigin }) {
     const withdraw = action(
       "Ritira",
       wrap(async (signal) => {
-        if (!confirm("Ritirare la pagina pubblica?")) return;
+        if (!confirmUI("Ritirare la pagina pubblica?")) return;
         await api(
           "publish",
           { project: project.id, remove: true },
@@ -1137,8 +1141,9 @@ export function install({ $, db, getUser, show, close, account, apiOrigin }) {
             wrap(async (signal) => {
               if (!sha) throw Error("Apri prima il file collegato.");
               if (
-                !confirm(
-                  "Confermi un commit che sostituisce il contenuto di " +
+                !confirmUI(
+                  t("Confermi un commit che sostituisce il contenuto di") +
+                    " " +
                     dest +
                     "?",
                 )
@@ -1168,7 +1173,7 @@ export function install({ $, db, getUser, show, close, account, apiOrigin }) {
       if (!getUser()) throw Error(challenge);
       if (save) {
         if (
-          !confirm(
+          !confirmUI(
             "Salvare il codice e il nome nel tuo account sostituendo la bozza precedente?",
           )
         )

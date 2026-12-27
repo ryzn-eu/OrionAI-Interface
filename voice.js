@@ -1,3 +1,4 @@
+import { confirmUI } from "./i18n/ui.js";
 const locales = {
   it: "it-IT",
   en: "en-US",
@@ -189,7 +190,7 @@ export function installVoice({
       while (!signal.aborted) {
         show("Ti ascolto…");
         if (fallback && !consent) {
-          consent = confirm(
+          consent = confirmUI(
             "La dettatura del browser non è disponibile. Inviare l’audio a Cloudflare per trascriverlo durante questa sessione?",
           );
           if (!consent) return stop();

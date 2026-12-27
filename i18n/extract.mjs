@@ -77,5 +77,6 @@ for (const file of ["app.js", "voice.js", "workspace.js", "plans.js"]) {
     ),
   );
 }
+group(JSON.parse(readFileSync("i18n/extra.json")));
 writeFileSync("i18n/strings.json", JSON.stringify(groups, null, 1) + "\n");
 console.log(groups.map((g, i) => [i, g.length, g[0].slice(0, 20)]));

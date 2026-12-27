@@ -1,4 +1,4 @@
-import { active, installLocale, t } from "./i18n/ui.js";
+import { active, installLocale, t, confirmUI } from "./i18n/ui.js";
 import { installVoice } from "./voice.js";
 import { install } from "./workspace.js";
 import { context, conversation } from "./models.js";
@@ -528,7 +528,7 @@ function manage(s) {
     button(
       "Elimina chat",
       () => {
-        if (!confirm("Eliminare questa conversazione?")) return;
+        if (!confirmUI("Eliminare questa conversazione?")) return;
         if (s === current) newChat();
         state.chats = state.chats.filter((c) => c !== s);
         commit("chats", null, s.id);
@@ -574,7 +574,12 @@ function search() {
           t.toLowerCase().includes(q),
         )
       )
-        results.append(button(s.title, () => openChat(s), MessageSquare));
+        results.append(
+          Object.assign(
+            button(s.title, () => openChat(s), MessageSquare),
+            { translate: false },
+          ),
+        );
     if (!results.children.length)
       results.textContent = "Nessuna conversazione trovata.";
   };
@@ -669,7 +674,7 @@ function gallery() {
       button(
         "Elimina",
         async () => {
-          if (!confirm("Eliminare il file dal dispositivo?")) return;
+          if (!confirmUI("Eliminare il file dal dispositivo?")) return;
           await db.media("delete", (user?.uid || "guest") + ":" + a.id);
           URL.revokeObjectURL(a.url);
           assets = assets.filter((x) => x !== a);
@@ -1123,7 +1128,7 @@ function startDev() {
         sender: "ai",
         modelType: "Orion Magicants",
         time: "DEV",
-        text: "## Che app vuoi creare?\nDescrivi **a chi serve**, le **azioni principali** e i **dati da salvare**. Se hai uno stile in mente, indicamelo.\n\nPer esempio, «Crea un gestore delle spese con categorie, grafico mensile e budget».\n\nPreparerò un’anteprima React con un modulo Rust. Quando pubblichi, Cloudflare salva i dati separatamente per ogni browser.",
+        text: "## Che app vuoi creare?\nDescrivi a chi serve, le azioni principali e i dati da salvare. Se hai uno stile in mente, indicamelo.\n\nPer esempio, «Crea un gestore delle spese con categorie, grafico mensile e budget».\n\nPreparerò un’anteprima React con un modulo Rust. Quando pubblichi, Cloudflare salva i dati separatamente per ogni browser.",
       },
     ],
   };
@@ -1169,7 +1174,7 @@ function projectCard(chat, source) {
     if (!user) return toast("Accedi con Google per pubblicare.");
     if (!publishing) return toast("Cloudflare non disponibile.");
     if (
-      !confirm(
+      !confirmUI(
         remove
           ? "Ritirare l’app e cancellare i dati dei visitatori?"
           : "Pubblicare questa versione e il suo codice su un link pubblico?",
@@ -1440,7 +1445,7 @@ function studio(seed = "") {
   const withdraw = button(
     "Ritira dal web",
     run(async () => {
-      if (confirm("Ritirare questa app pubblica?")) await publish(true);
+      if (confirmUI("Ritirare questa app pubblica?")) await publish(true);
     }),
   );
   editor.oninput = () => {

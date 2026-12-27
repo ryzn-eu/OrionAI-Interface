@@ -30,7 +30,7 @@ export const priceFor = (sku, aura) =>
         ? 500
         : plans[sku].price;
 export const euros = (cents) =>
-  new Intl.NumberFormat("it-IT", {
+  new Intl.NumberFormat(globalThis.document?.documentElement?.lang || "it-IT", {
     style: "currency",
     currency: "EUR",
     minimumFractionDigits: cents % 100 ? 2 : 0,
