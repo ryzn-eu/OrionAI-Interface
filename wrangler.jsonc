@@ -1,11 +1,25 @@
 {
- "name":"orion-magicants-api",
- "main":"worker.mjs",
- "compatibility_date":"2025-09-01",
- "compatibility_flags":["nodejs_compat"],
- "workers_dev":false,
- "routes":[
- {"pattern":"orion-ai.it/api/health","zone_name":"orion-ai.it"},
- {"pattern":"orion-ai.it/api/publish","zone_name":"orion-ai.it"}
- ]
+  "name": "orion-magicants-api",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-03-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "routes": [{ "pattern": "orion-ai.it/*", "zone_name": "orion-ai.it" }],
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+  },
+  "ai": { "binding": "AI" },
+  "durable_objects": {
+    "bindings": [{ "name": "APPS", "class_name": "PublishedApp" }],
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PublishedApp"] }],
+  "ratelimits": [
+    {
+      "name": "LIMIT",
+      "namespace_id": "1027",
+      "simple": { "limit": 10, "period": 60 },
+    },
+  ],
 }

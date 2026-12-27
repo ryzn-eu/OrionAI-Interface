@@ -1,7 +1,7 @@
 export const profiles = {
   fast: {
     label: "Orion Flash",
-    model: "deepseek-ai/DeepSeek-V4.1-Flash",
+    model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
     tokens: 2600,
     context: 18000,
     guide:
@@ -9,7 +9,7 @@ export const profiles = {
   },
   smart: {
     label: "Orion Advance",
-    model: "Qwen/Qwen4-35B-A3B",
+    model: "@cf/qwen/qwen3.8-27b",
     tokens: 5200,
     context: 38000,
     guide:
@@ -17,7 +17,7 @@ export const profiles = {
   },
   advance: {
     label: "Orion Pime",
-    model: "deepseek-ai/DeepSeek-V4-Pro",
+    model: "@cf/deepseek-ai/deepseek-v4.1-flash-1214",
     tokens: 10000,
     context: 75000,
     guide:
@@ -25,7 +25,7 @@ export const profiles = {
   },
   mostro: {
     label: "Orion Magicants",
-    model: "moonshotai/Kimi-K2.7-Code",
+    model: "@cf/zai-org/glm-5.3",
     tokens: 16000,
     context: 110000,
     guide:
@@ -106,7 +106,7 @@ export async function converse({
   if (!debate) return { text: await run(p.label, p.model, "") };
   const author =
     key === "mostro"
-      ? "Qwen/Qwen3-Coder-480B-A35B-Instruct"
+      ? profiles.smart.model
       : key === "smart"
         ? profiles.fast.model
         : profiles.smart.model;

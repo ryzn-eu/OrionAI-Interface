@@ -3,19 +3,12 @@ import sys
 calls=[]
 def stub(r):
  u=r.request.url
- if 'router.huggingface.co/v1/' in u:
+ if u.endswith('/api/generate'):
+  d=r.request.post_data_json
+  if d['mode']!='chat':return r.fulfill(content_type='image/png' if d['mode']=='image' else 'video/mp4',body=b'fixture')
   if 'documento HTML completo' in r.request.post_data:
-   return r.fulfill(json={'choices':[{'message':{'content':'<html><body><button onclick="this.textContent=42">Test</button></body></html>'}}]})
-  calls.append(r.request.post_data_json['model'])
-  return r.fulfill(json={'choices':[{'message':{'content':'**Risposta** <img onerror=alert(1)>\n\n```js\nconst n=1;\n```'}}]})
- if 'huggingface.co/api/models/' in u:
-  isvideo='Wan' in u
-  return r.fulfill(json={'inferenceProviderMapping':{'fal-ai':{'status':'live','providerId':'fal-ai/'+('video' if isvideo else 'image'),'task':'text-to-video' if isvideo else 'text-to-image'}}})
- if 'router.huggingface.co/fal-ai' in u:
-  typ='video' if 'video' in u else 'image'
-  if r.request.method=='POST':return r.fulfill(json={'request_id':'123','status':'COMPLETED','response_url':'https://queue.fal.run/'+typ+'/123'})
-  return r.fulfill(json={'images':[{'url':'https://fixture.test/image'}],'video':{'url':'https://fixture.test/video'}})
- if 'fixture.test/' in u:return r.fulfill(content_type='image/png' if 'image' in u else 'video/mp4',body=b'fixture')
+   return r.fulfill(json={'text':'<html><body><button onclick="this.textContent=42">Test</button></body></html>'})
+  return r.fulfill(json={'text':'**Risposta** <img onerror=alert(1)>','discussion':[{'model':'test','text':'ok'}]*2})
  if u.startswith(base):return r.continue_()
  return r.abort()
 base=sys.argv[1]
@@ -30,9 +23,8 @@ with sync_playwright() as pw:
   p.wait_for_timeout(500)
   assert p.locator('#cards button').count()==4
   p.click('[data-key=mostro]')
-  p.click('#link')
-  p.fill('#panel input[type=password]','hf_testfixtureonly')
-  p.click('#panel .primary')
+  assert not p.locator('#link,input[type=password]').count()
+  assert p.locator('.brand img').evaluate('e=>e.naturalWidth>0')
   p.click('#prompts button:first-child')
   p.click('.atelier .primary')
   f=p.frame_locator('.atelier iframe')

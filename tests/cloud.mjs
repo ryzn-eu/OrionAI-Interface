@@ -1,0 +1,62 @@
+import { DatabaseSync } from "node:sqlite";
+import test from "node:test";
+import assert from "node:assert/strict";
+import worker, { PublishedApp } from "../worker.mjs";
+test("Pubblicazione isolata, aggiornamento e ritiro", async () => {
+  const db = new DatabaseSync(":memory:");
+  const obj = new PublishedApp({
+    storage: {
+      sql: {
+        exec(sql, ...params) {
+          const rows = db.prepare(sql).all(...params);
+          return { toArray: () => rows };
+        },
+      },
+    },
+  });
+  const url = "https://orion-ai.it/alfa/test/" + "a".repeat(32);
+  const call = (method, body, path = url) =>
+    obj.fetch(new Request(path, { method, body }));
+  assert.equal((await (await call("PUT", "<html>1")).json()).url, url);
+  await call("PUT", "<html>2", url.replace("test", "new"));
+  const r = await call("GET");
+  assert.match(
+    r.headers.get("content-security-policy"),
+    /sandbox allow-scripts;/,
+  );
+  assert.equal(await r.text(), "<html>2");
+  assert.equal(
+    (await call("GET", undefined, url.replace("test", "new"))).status,
+    404,
+  );
+  await call("DELETE");
+  assert.equal((await call("GET")).status, 404);
+  db.close();
+});
+test("Chat senza chiave personale e fallback", async () => {
+  const body = JSON.stringify({
+    mode: "chat",
+    key: "mostro",
+    history: [{ sender: "user", text: "ciao" }],
+  });
+  const request = new Request("https://orion-ai.it/api/generate", {
+    method: "POST",
+    body,
+    headers: {
+      "Content-Length": String(body.length),
+      "Content-Type": "application/json",
+    },
+  });
+  let calls = 0;
+  const res = await worker.fetch(request, {
+    LIMIT: { limit: () => ({ success: true }) },
+    AI: {
+      run() {
+        if (!calls++) throw Error();
+        return { response: "ok" };
+      },
+    },
+  });
+  assert.deepEqual(await res.json(), { text: "ok" });
+  assert.equal(calls, 2);
+});

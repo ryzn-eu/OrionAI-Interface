@@ -42,15 +42,7 @@ import {
   Pin,
   Plus,
 } from "lucide";
-import {
-  profiles,
-  mediaModels,
-  connect,
-  connected,
-  disconnect,
-  generate,
-  markdown,
-} from "./client.js";
+import { profiles, mediaModels, markdown } from "./client.js";
 import * as db from "./backend.js";
 const $ = (id) => document.getElementById(id);
 const node = (tag, text, cls) => {
@@ -102,8 +94,7 @@ let publishing = false,
   current = null,
   job = null,
   attachment = null,
-  assets = [],
-  localConsent = false;
+  assets = [];
 const pref = (key, defaultValue) =>
   localStorage.getItem("orion." + key) || defaultValue;
 const remember = (key, value) => localStorage.setItem("orion." + key, value);
@@ -116,7 +107,6 @@ const modes = {
   chat: ["Chat", MessageCircle, "testo e codice"],
   image: ["Immagine", Image, "FLUX.1 Schnell"],
   video: ["Video", Video, "Wan 2.2"],
-  local: ["Locale", Monitor, "Qwen 3 · WebGPU"],
 };
 const styles = {
   fast: [Zap, "#63ddfe", "Risposte rapide"],
@@ -229,7 +219,6 @@ function fileView(container, asset) {
 async function initialize(account) {
   if (modal.open) close();
   job?.abort();
-  disconnect();
   ready = false;
   user = account;
   current = null;
@@ -261,19 +250,10 @@ async function initialize(account) {
   }
 }
 function update() {
-  const cloud = connected() || (server && user);
-  $("linkText").textContent = connected()
-    ? "Token HF"
-    : cloud
-      ? "Server AI"
-      : "Connetti AI";
-  $("link").classList.toggle("ready", !!cloud);
   $("mark").replaceChildren(createElement(styles[key][0]));
   $("mark").style.color = styles[key][1];
   $("modelName").textContent =
-    mode === "local"
-      ? "Qwen 3 locale"
-      : mediaModels[mode]?.split("/")[1] || profiles[key].label;
+    mediaModels[mode]?.split("/")[1] || profiles[key].label;
   $("mode").replaceChildren(
     createElement(modes[mode][1]),
     node("span", modes[mode][0]),
@@ -298,12 +278,11 @@ function update() {
     {
       image: "Descrivi il soggetto, la luce e lo stile…",
       video: "Descrivi la scena e il movimento della camera…",
-      local: "Scrivi a Qwen 3 sul dispositivo…",
     }[mode] || "Chiedi qualcosa a Orion…";
   for (const b of $("cards").children)
     b.setAttribute(
       "aria-pressed",
-      String(b.dataset.key === key && !mediaModels[mode] && mode !== "local"),
+      String(b.dataset.key === key && !mediaModels[mode]),
     );
   $("btnSend").replaceChildren(createElement(job ? Square : ArrowUp));
   $("btnSend").setAttribute("aria-label", job ? "Interrompi" : "Invia");
@@ -360,7 +339,7 @@ function models() {
     ...Object.entries(profiles).map(([k, p]) =>
       option(
         p.label,
-        styles[k][2] + " · " + p.model.split("/")[1],
+        styles[k][2] + " · " + p.model.split("/").at(-1),
         styles[k][0],
         () => choose(k),
       ),
@@ -384,66 +363,6 @@ $("debate").onclick = () => {
   update();
   if (debate) toast("Confronto attivo · tre richieste per ogni messaggio.");
 };
-function connection() {
-  const token = node("input");
-  token.type = "password";
-  token.autocomplete = "off";
-  token.placeholder = "Token personale hf_…";
-  token.setAttribute("aria-label", "Token Hugging Face");
-  const link = node("a", "Crea un token su Hugging Face ↗");
-  link.href =
-    "https://huggingface.co/settings/tokens/new?tokenType=fineGrained";
-  link.target = "_blank";
-  link.rel = "noopener noreferrer";
-  const error = node("p");
-  const use = button(
-    "Collega token",
-    () => {
-      try {
-        connect(token.value.trim());
-        close();
-        update();
-      } catch (e) {
-        error.textContent = e.message;
-      }
-    },
-    Check,
-  );
-  use.className = "primary";
-  show(
-    "Connetti AI",
-    node(
-      "p",
-      server
-        ? "API disponibile. Accedi con Google per usare il server o collega un token personale."
-        : "I modelli cloud richiedono un token Hugging Face con il solo permesso “Make calls to Inference Providers”. Resta in memoria fino al ricaricamento o all’uscita.",
-    ),
-    node(
-      "p",
-      "Le richieste usano i crediti del provider. Il testo viene inviato ai fornitori tramite Hugging Face. Immagini e video usano fal.ai.",
-    ),
-    link,
-    token,
-    error,
-    use,
-    option(
-      "Usa il modello locale",
-      "WebGPU · circa 1,3 GB al primo avvio",
-      Monitor,
-      () => choose(key, "local"),
-    ),
-  );
-  if (connected())
-    panel.append(
-      button("Scollega", () => {
-        job?.abort();
-        disconnect();
-        close();
-        update();
-      }),
-    );
-}
-$("link").onclick = connection;
 function account() {
   const b = button(user ? "Esci" : "Accedi con Google", async () => {
     try {
@@ -486,7 +405,6 @@ function settings() {
     "Impostazioni",
     node("p", "Lingua delle risposte"),
     lang,
-    button("Motori e connessioni", connection, Orbit),
     button("Account e sincronizzazione", account, UserRound),
     node(
       "p",
@@ -872,27 +790,30 @@ form.onkeydown = (e) => {
 };
 $("btnSend").onclick = () => (job ? job.abort() : send());
 async function remote(input) {
-  const auth = await db.bearer();
   const response = await fetch("/api/generate", {
     method: "POST",
     headers: {
-      Authorization: "Bearer " + auth,
+      ...(user ? { Authorization: "Bearer " + (await db.bearer()) } : {}),
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
       ...input,
-      history: context(input.history, profiles[input.key].context).map((m) => ({
-        sender: m.role === "user" ? "user" : "ai",
-        text: m.content,
-      })),
+      history: mediaModels[input.mode]
+        ? [{ sender: "user", text: input.history.at(-1).text }]
+        : context(input.history, profiles[input.key].context).map((m) => ({
+            sender: m.role === "user" ? "user" : "ai",
+            text: m.content,
+          })),
     }),
     signal: input.signal,
   });
+  if (response.status === 401)
+    throw Error("Accedi a Orion per usare questa funzione.");
   if (!response.ok)
     throw Error(
       "API Orion · " +
         response.status +
-        ". Verifica accesso, crediti e limiti.",
+        ". Servizio temporaneamente non disponibile.",
     );
   return mediaModels[input.mode]
     ? { blob: await response.blob(), text: "Creazione completata" }
@@ -912,31 +833,11 @@ async function send() {
   if (!raw || job) return;
   if (/\b(?:hf_|gsk_|sk-)[a-zA-Z0-9_-]{18,}/.test(text))
     return toast("Rimuovi le chiavi dal messaggio o dal file.");
-  const media = !!mediaModels[mode],
-    useServer = server && user && !connected() && mode !== "local";
-  if (mode !== "local" && !connected() && !useServer) return connection();
-  if (
-    text.length >
-    (media ? 2400 : mode === "local" ? 3900 : profiles[key].context)
-  )
+  const media = !!mediaModels[mode];
+  if (text.length > (media ? 2400 : profiles[key].context))
     return toast(
       "Testo troppo lungo per questo modello. Riduci il testo o cambia modello.",
     );
-  if (mode === "local" && !localConsent) {
-    localConsent = confirm(
-      "Qwen 3 richiede WebGPU e circa 1,3 GB al primo download. Se hai effettuato l’accesso, il testo si sincronizza con Firebase. Continuare?",
-    );
-    if (!localConsent) return;
-  }
-  if (
-    media &&
-    !confirm(
-      "Generare con " +
-        mediaModels[mode] +
-        "? fal.ai può consumare crediti anche se interrompi.",
-    )
-  )
-    return;
   const now = () =>
     new Date().toLocaleTimeString("it-IT", {
       hour: "2-digit",
@@ -968,7 +869,7 @@ async function send() {
   job = new AbortController();
   const signal = AbortSignal.any([
     job.signal,
-    AbortSignal.timeout(media || kind === "local" ? 600000 : 360000),
+    AbortSignal.timeout(media ? 600000 : 360000),
   ]);
   const progress = (t) => {
     $("progress").textContent = t;
@@ -990,7 +891,7 @@ async function send() {
       signal,
       progress,
     };
-    const reply = await (useServer ? remote(input) : generate(input));
+    const reply = await remote(input);
     signal.throwIfAborted();
     if (!state.chats.includes(chat)) return;
     if (!reply.text?.trim()) throw Error("Risposta vuota. Riprova.");
@@ -1014,11 +915,9 @@ async function send() {
     toast(
       signal.aborted
         ? "Richiesta interrotta o tempo esaurito."
-        : kind === "local"
-          ? "Verifica WebGPU, memoria e connessione."
-          : e instanceof TypeError
-            ? "Impossibile raggiungere il provider."
-            : e.message,
+        : e instanceof TypeError
+          ? "Impossibile raggiungere il provider."
+          : e.message,
     );
   } finally {
     job = null;
@@ -1090,7 +989,9 @@ function studio(seed = "") {
     link.textContent = "";
     link.removeAttribute("href");
     if (
-      /^https:\/\/magicants-[a-f0-9]+\.[a-z0-9-]+\.workers\.dev$/.test(item.url)
+      /^https:\/\/orion-ai\.it\/[a-z0-9-]+\/[a-z0-9-]+\/[a-f0-9]{32}$/.test(
+        item.url,
+      )
     ) {
       link.href = item.url;
       link.textContent = item.url;
@@ -1147,7 +1048,13 @@ function studio(seed = "") {
         "Content-Type": "application/json",
         Authorization: "Bearer " + (await db.bearer()),
       },
-      body: JSON.stringify({ project: item.id, html: editor.value, remove }),
+      body: JSON.stringify({
+        project: item.id,
+        name: item.name,
+        username: user.displayName?.split(" ")[0],
+        html: editor.value,
+        remove,
+      }),
     });
     if (!r.ok)
       throw Error(
@@ -1175,10 +1082,6 @@ function studio(seed = "") {
     "Genera con Magicants",
     run(async () => {
       if (!brief.value.trim()) throw Error("Descrivi prima cosa vuoi creare.");
-      if (!connected() && !(server && user)) {
-        sessionStorage.setItem(storage + ".brief", brief.value);
-        return connection();
-      }
       const task = brief.value.trim();
       const input = {
         key: "mostro",
@@ -1199,7 +1102,7 @@ function studio(seed = "") {
         ],
       };
       status.textContent = "Magicants sta scrivendo l’app…";
-      const answer = await (connected() ? generate(input) : remote(input));
+      const answer = await remote(input);
       const html = answer.text.match(
         /(?:<!doctype html>\s*)?<html\b[\s\S]*<\/html>/i,
       )?.[0];

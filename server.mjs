@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { extname } from "node:path";
 import {identify} from "./identity.mjs";
-import { generate, connect, profiles, mediaModels } from "./client.js";
+import { generate, connect, profiles, mediaModels } from "./node-inference.mjs";
 const host = process.env.HOST || "127.0.0.1",
   port = Number(process.env.PORT || 8897);
 const enabled = !!process.env.HF_TOKEN;
@@ -24,6 +24,7 @@ const types = {
   ".woff2": "font/woff2",
   ".webp": "image/webp",
   ".svg": "image/svg+xml",
+  ".png": "image/png",
 };
 export function normalize(data) {
   requireValue(
@@ -149,7 +150,7 @@ export function createApp({
       requireValue(req.method === "GET" || req.method === "HEAD", 405);
       const file = path === "/" ? "/index.html" : path;
       requireValue(
-        /^\/(index\.html|mark\.svg|aurora\.webp|studio\.css|manrope\.woff2|dist\/(app|lib-[A-Z0-9]+)\.js)$/.test(
+        /^\/(index\.html|orion\.png|mark\.svg|aurora\.webp|studio\.css|manrope\.woff2|dist\/(app|lib-[A-Z0-9]+)\.js)$/.test(
           file,
         ),
         404,
