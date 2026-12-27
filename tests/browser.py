@@ -3,6 +3,8 @@ import sys
 calls=[]
 def stub(r):
  u=r.request.url
+ if u.endswith('/api/usage'):
+  return r.fulfill(json={'plan':'free','trial':True,'remaining':{'codex':None,'credits':None,'infinity':None}})
  if u.endswith('/api/generate'):
   d=r.request.post_data_json
   if d['mode']!='chat':return r.fulfill(content_type='image/png' if d['mode']=='image' else 'video/mp4',body=b'fixture')
@@ -34,7 +36,10 @@ with sync_playwright() as pw:
   p.click('#prompts button:first-child')
   p.click('.atelier .primary')
   f=p.frame_locator('.atelier iframe')
-  f.get_by_text('Test').click(timeout=3000)
+  test=f.get_by_role('button',name='Test',exact=True)
+  test.wait_for(state='visible')
+  test.evaluate('e => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))')
+  test.click(timeout=3000)
   f.get_by_text('42').wait_for(state='visible')
   assert p.locator('.atelier iframe').get_attribute('sandbox')=='allow-scripts'
   assert p.evaluate("document.getElementById('modal').scrollWidth<=document.getElementById('modal').clientWidth+1")

@@ -782,7 +782,7 @@ export function install({ $, db, getUser, show, close, account, apiOrigin }) {
       session = result.ticket || "linked";
       activeDevice = what;
       shot.src = result.image;
-      drive.hidden = nativeKey(what);
+      drive.hidden = nativeKey(what) && !result.testable;
       if (result.steps) {
         for (const s of result.steps) record(s);
         project.log = Array.from(history.children, (x) => x.textContent).slice(
@@ -791,6 +791,22 @@ export function install({ $, db, getUser, show, close, account, apiOrigin }) {
         write();
       }
       view("remote");
+      if (cmd === "agent" && result.proposal && nativeKey(what)) {
+        const { label, nonce } = result.proposal;
+        if (
+          !confirm(
+            "CodexK propone di premere «" +
+              label +
+              "» su " +
+              names[what] +
+              ". Confermi questo singolo clic?",
+          )
+        ) {
+          notice.textContent = "Azione annullata. Nessun clic inviato.";
+          return;
+        }
+        return control("approve", { nonce, confirm: true }, signal);
+      }
       if (cmd === "open") screen.scrollIntoView({ block: "nearest" });
       notice.textContent =
         "Schermo remoto · fai clic per interagire. Non inserire password o dati sensibili. Lo schermo si aggiorna dopo ogni comando.";
@@ -836,7 +852,9 @@ export function install({ $, db, getUser, show, close, account, apiOrigin }) {
           throw Error(
             "Scrivi nel campo incarico cosa vuoi provare, ad esempio premi +1 e verifica il contatore.",
           );
-        notice.textContent = "CodexK sta provando i comandi nella pagina…";
+        notice.textContent = nativeKey(device.value)
+          ? "Cerco un comando autorizzato per la prova…"
+          : "CodexK sta provando i comandi nella pagina…";
         await control("agent", { goal }, signal);
       }),
       Terminal,

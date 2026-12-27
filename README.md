@@ -35,3 +35,9 @@ Per i connettori facoltativi usare solo segreti Cloudflare. Non salvare i valori
 * Le API integrate usano il Worker e il Firebase di Orion. I plugin non concedono accesso amministrativo generale agli account. L’importazione di file HTML pubblici da GitHub non richiede token.
 
 Dopo l’aggiornamento eseguire npm test e npm run build. In una copia pulita, npx wrangler deploy --dry-run verifica i binding senza pubblicare. I test unitari usano fixture per licenze e pagamenti.
+
+### Test sui dispositivi collegati
+
+Per abilitare l’agente su una sessione di test isolata aggiungere alla relativa voce di DEVICE_SESSIONS il campo facoltativo `"testControls":{"Aggiungi":"add","Azzera":"reset"}`. Configurare solamente comandi di prova innocui all’interno dell’app, senza account, segreti o acquisti. Il gateway deve confinare le azioni al progetto di test. Su Android e iOS le chiavi tecniche corrispondono ad accessibility id Appium, su Linux agli attributi data-testid nel driver web. Il gateway deve supportare gli endpoint W3C elements, displayed, enabled e click.
+
+Il modello riceve solo la richiesta e i nomi dei comandi ammessi. Ogni proposta richiede conferma per un singolo clic entro 45 secondi. Il Worker ricontrolla sessione, identità dell’elemento, visibilità e disponibilità. Il controllo manuale resta disponibile senza testControls. Queste prove usano un driver simulato nei test automatici.

@@ -55,6 +55,21 @@ export function updateLedger(row, op, now) {
     case "link":
       row.aura = op.aura;
       return view();
+    case "approveControl": {
+      const session = row.native;
+      if (
+        !session?.pending ||
+        session.ticket !== op.ticket ||
+        session.device !== op.device ||
+        session.pending.nonce !== op.nonce ||
+        session.pending.until <= now ||
+        session.until <= now
+      )
+        return {};
+      const { pending } = session;
+      delete session.pending;
+      return { pending };
+    }
     case "native":
       if (op.session !== undefined) row.native = op.session;
       return row.native || {};

@@ -1,3 +1,4 @@
+import { planControl, pressControl, testControls } from "./device-agent.mjs";
 import { drivePreview } from "./agent.mjs";
 import puppeteer from "@cloudflare/puppeteer";
 import { devices } from "./billing.mjs";
@@ -178,6 +179,7 @@ function checkAction(d) {
   if (
     ![
       "agent",
+      "approve",
       "open",
       "tap",
       "type",
@@ -204,11 +206,15 @@ function checkAction(d) {
 export async function remoteAction(d, env, account) {
   checkAction(d);
   if (["linux", "nativeAndroid", "nativeIOS"].includes(d.device)) {
-    if (d.action === "agent")
+    const config = devices(env, account.user)[d.device];
+    if (!config)
       throw fail(
-        403,
-        "Le prove automatiche sono disponibili solo nei progetti web.",
+        d.action === "open" ? 403 : 410,
+        "Collega una sessione dedicata per questo dispositivo.",
       );
+    const binding = await accountName(
+      JSON.stringify([config.url, config.expires]),
+    );
     const existing =
       d.action === "open" ? null : await account.send({ action: "native" });
     if (
@@ -216,21 +222,45 @@ export async function remoteAction(d, env, account) {
       (!existing.ticket ||
         existing.ticket !== d.ticket ||
         existing.until <= Date.now() ||
+        existing.binding !== binding ||
         existing.device !== d.device)
     )
       throw fail(410, "Sessione scaduta.");
-    const result = await nativeAction(d, env, account.user);
+    let pending;
+    if (d.action === "approve") {
+      if (d.confirm !== true || typeof d.nonce !== "string")
+        throw fail(403, "Conferma richiesta.");
+      ({ pending } = await account.send({
+        action: "approveControl",
+        ticket: d.ticket,
+        device: d.device,
+        nonce: d.nonce,
+      }));
+      if (!pending) throw fail(409, "Comando scaduto o già eseguito.");
+    }
+    const result = await nativeAction(d, env, account.user, pending);
+    const proposal = result.pending;
+    delete result.pending;
+    if (proposal)
+      result.proposal = { label: proposal.label, nonce: proposal.nonce };
     const ticket = d.action === "open" ? crypto.randomUUID() : existing.ticket;
     await account.send({
       action: "native",
       session:
         d.action === "close"
           ? null
-          : { ticket, device: d.device, until: Date.now() + 90000 },
+          : {
+              ticket,
+              device: d.device,
+              until: Date.now() + 90000,
+              binding,
+              pending: proposal,
+            },
     });
     return { ...result, ticket };
   }
-  if (!Object.hasOwn(layouts, d.device)) throw fail(400, "Profilo non valido.");
+  if (d.action === "approve" || !Object.hasOwn(layouts, d.device))
+    throw fail(400, "Profilo non valido.");
   const handle = d.action === "open" ? crypto.randomUUID() : d.ticket;
   if (typeof handle !== "string" || !/^[a-f0-9-]{36}$/.test(handle))
     throw fail(410, "Sessione scaduta.");
@@ -317,7 +347,7 @@ export async function remoteAction(d, env, account) {
 }
 // Only a pre-provisioned, isolated WebDriver session for this verified account.
 // Never accept a host, session identifier or command path from a client.
-async function nativeAction(d, env, user) {
+async function nativeAction(d, env, user, pending) {
   const config = devices(env, user)[d.device];
   if (
     !config ||
@@ -396,5 +426,15 @@ async function nativeAction(d, env, user) {
       ],
     });
   }
-  return { image: "data:image/png;base64," + (await send("/screenshot")) };
+  const result = { testable: testControls(config).length > 0 };
+  if (d.action === "agent")
+    result.pending = await planControl(send, config, d, env.AI);
+  if (d.action === "approve") {
+    result.steps = await pressControl(send, config, d, pending);
+    await pause(250);
+  }
+  return {
+    ...result,
+    image: "data:image/png;base64," + (await send("/screenshot")),
+  };
 }

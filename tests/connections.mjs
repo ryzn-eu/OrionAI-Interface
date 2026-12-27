@@ -91,3 +91,81 @@ test("Un dispositivo native non è utilizzabile senza sessione", async () => {
     { status: 410 },
   );
 });
+import { updateLedger } from "../ledger.mjs";
+test("Linux, Android e iOS con comando autorizzato, conferma monouso e target stabile", async (t) => {
+  for (const device of ["linux", "nativeAndroid", "nativeIOS"]) {
+    const row = {},
+      account = { user, send: (op) => updateLedger(row, op, Date.now()) };
+    const url = "https://devices.example/session/private";
+    const config = {
+      url,
+      token: "only-for-test",
+      expires: new Date(Date.now() + 360000).toISOString(),
+      testControls: { Aggiungi: "add" },
+    };
+    const env = {
+      DEVICE_SESSIONS: JSON.stringify({ id: { [device]: config } }),
+      AI: { run: async () => ({ response: "0" }) },
+    };
+    let element = "button-1",
+      clicks = 0;
+    const mock = t.mock.method(globalThis, "fetch", async (u, opts) => {
+      assert.equal(opts.headers.Authorization, "Bearer only-for-test");
+      assert.ok(u.startsWith(url + "/"));
+      const path = u.slice(url.length);
+      let value;
+      if (path === "/elements") {
+        assert.deepEqual(
+          JSON.parse(opts.body),
+          device === "linux"
+            ? { using: "css selector", value: '[data-testid="add"]' }
+            : { using: "accessibility id", value: "add" },
+        );
+        value = [{ "element-6066-11e4-a52e-4f735466cecf": element }];
+      } else if (path === "/screenshot") value = "AA==";
+      else if (path === "/element/" + element + "/click") {
+        clicks++;
+        value = null;
+      } else if (
+        path === "/element/" + element + "/displayed" ||
+        path === "/element/" + element + "/enabled"
+      )
+        value = true;
+      else assert.fail(path);
+      return Response.json({ value });
+    });
+    let ticket;
+    const call = (action, args = {}) =>
+      remoteAction({ device, ticket, action, ...args }, env, account);
+    ({ ticket } = await call("open"));
+    const propose = async (goal = "Premi Aggiungi") => {
+      const r = await call("agent", { goal });
+      assert.equal(r.proposal.label, "Aggiungi");
+      assert.ok(!JSON.stringify(r).includes("button-"));
+      return { nonce: r.proposal.nonce, confirm: true };
+    };
+    const proof = await propose();
+    await assert.rejects(call("approve", { ...proof, confirm: false }), {
+      status: 403,
+    });
+    await assert.rejects(call("approve", { ...proof, nonce: "wrong" }), {
+      status: 409,
+    });
+    assert.equal(clicks, 0);
+    const r = await call("approve", proof);
+    assert.deepEqual(r.steps, ["Premuto · Aggiungi"]);
+    await assert.rejects(call("approve", proof), { status: 409 });
+    const old = await propose("Incrementa il contatore");
+    element = "button-2";
+    await assert.rejects(call("approve", old), { status: 409 });
+    const expired = await propose();
+    row.native.pending.until = 1;
+    await assert.rejects(call("approve", expired), { status: 409 });
+    const replaced = await propose();
+    config.url = url + "-other";
+    env.DEVICE_SESSIONS = JSON.stringify({ id: { [device]: config } });
+    await assert.rejects(call("approve", replaced), { status: 410 });
+    assert.equal(clicks, 1);
+    mock.mock.restore();
+  }
+});
