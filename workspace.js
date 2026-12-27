@@ -95,6 +95,9 @@ export function install({ $, db, getUser, show, close, account, apiOrigin }) {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
+        ...(endpoint === "desktop" && !["agent", "open"].includes(data.action)
+          ? { "X-Orion-Control": "1" }
+          : {}),
         ...(bearer ? { Authorization: "Bearer " + bearer } : {}),
       },
       body: JSON.stringify(data),
@@ -159,7 +162,7 @@ export function install({ $, db, getUser, show, close, account, apiOrigin }) {
       el(
         "p",
         null,
-        "Flash 1 · Advance 2 · Pime 4 · Magicants 6 · Immagine 8 · Video 30 quando disponibile. Confronto costa tre volte il modello scelto. Infinity e CodexK hanno quote separate. Ogni incarico CodexK o apertura remota vale un utilizzo, i comandi nella sessione sono inclusi. Le quote si rinnovano alle 00:00 di Roma. Per gli ospiti il conteggio è condiviso sulla rete. Restano i limiti tecnici del servizio.",
+        "Flash 1 · Advance 2 · Pime 4 · Magicants 6 · Immagine 8 · Video 30 quando disponibile. Confronto costa tre volte il modello scelto. Infinity e CodexK hanno quote separate. Ogni incarico CodexK, prova con agente o apertura remota vale un utilizzo. I comandi manuali nella sessione sono inclusi. Le quote si rinnovano alle 00:00 di Roma. Per gli ospiti il conteggio è condiviso sulla rete. Restano i limiti tecnici del servizio.",
       ),
     );
     const extra = el("div", "extra");
@@ -218,7 +221,7 @@ export function install({ $, db, getUser, show, close, account, apiOrigin }) {
           p.codex === null
             ? "CodexK illimitato"
             : p.codex
-              ? p.codex + " CodexK al giorno"
+              ? p.codex + " usi CodexK al giorno"
               : "Senza CodexK",
         ];
         for (const item of details) {
@@ -355,6 +358,16 @@ export function install({ $, db, getUser, show, close, account, apiOrigin }) {
               q.id.slice(0, 8) +
               " · valida per 30 minuti. Nessun pagamento o cambio di piano.";
             b.textContent = "Bozza salvata";
+            const copy = action("Copia riferimento privato", async () => {
+              try {
+                await navigator.clipboard.writeText(q.reference);
+                copy.textContent = "Copiato";
+              } catch {
+                info.textContent =
+                  "Appunti non disponibili. La bozza resta privata.";
+              }
+            });
+            b.after(copy);
           } catch (e) {
             info.textContent = errorText(e);
             b.disabled = false;
@@ -485,7 +498,7 @@ export function install({ $, db, getUser, show, close, account, apiOrigin }) {
         (usage?.devices || []).filter(nativeKey).map((k) => [k, native[k]]),
       ),
     });
-    if(innerWidth<680)device.value="ios";
+    if (innerWidth < 680) device.value = "ios";
     if (nativeKey(start) && usage?.devices?.includes(start))
       device.value = start;
     const frame = el("iframe"),
@@ -710,6 +723,7 @@ export function install({ $, db, getUser, show, close, account, apiOrigin }) {
         done();
         if (!r.html) throw Error("Nessun file HTML ricevuto.");
         replace(r.html);
+        if (innerWidth < 680) screen.scrollIntoView({ block: "nearest" });
         if (!r.tests?.length)
           record("Test cloud non disponibili. Verifica l’anteprima locale.");
         for (const t of r.tests || [])
@@ -738,7 +752,7 @@ export function install({ $, db, getUser, show, close, account, apiOrigin }) {
       session = null;
       activeDevice = null;
       shot.removeAttribute("src");
-      if (ticket && !nativeKey(device))
+      if (ticket)
         api("desktop", { device, ticket, action: "close" }).catch(() => {});
     }
     async function control(cmd, fields = {}, signal) {
@@ -766,7 +780,16 @@ export function install({ $, db, getUser, show, close, account, apiOrigin }) {
       session = result.ticket || "linked";
       activeDevice = what;
       shot.src = result.image;
+      drive.hidden = nativeKey(what);
+      if (result.steps) {
+        for (const s of result.steps) record(s);
+        project.log = Array.from(history.children, (x) => x.textContent).slice(
+          -16,
+        );
+        write();
+      }
       view("remote");
+      if (cmd === "open") screen.scrollIntoView({ block: "nearest" });
       notice.textContent =
         "Schermo remoto · fai clic per interagire. Non inserire password o dati sensibili. Lo schermo si aggiorna dopo ogni comando.";
     }
@@ -803,7 +826,21 @@ export function install({ $, db, getUser, show, close, account, apiOrigin }) {
     typing.onkeydown = (e) => {
       if (e.key === "Enter") send.click();
     };
+    const drive = action(
+      "Test con agente",
+      wrap(async (signal) => {
+        const goal = prompt.value.trim();
+        if (!goal)
+          throw Error(
+            "Scrivi nel campo incarico cosa vuoi provare, ad esempio premi +1 e verifica il contatore.",
+          );
+        notice.textContent = "CodexK sta provando i comandi nella pagina…";
+        await control("agent", { goal }, signal);
+      }),
+      Terminal,
+    );
     controls.append(
+      drive,
       typing,
       send,
       ...["Enter", "Backspace", "Tab"].map((k, i) =>
@@ -1019,11 +1056,14 @@ export function install({ $, db, getUser, show, close, account, apiOrigin }) {
         location.pathname + location.search,
       );
   });
-  let initial=true;
+  let initial = true;
   return {
     refresh,
     reset() {
-      if(initial){initial=false;setTimeout(route,0)}
+      if (initial) {
+        initial = false;
+        setTimeout(route, 0);
+      }
       usage = null;
       if (modal.open && modal.querySelector(".codex")) close();
       refresh().catch(() => {});

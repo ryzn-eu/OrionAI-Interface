@@ -1,3 +1,4 @@
+import { drivePreview } from "./agent.mjs";
 import puppeteer from "@cloudflare/puppeteer";
 import { devices } from "./billing.mjs";
 
@@ -31,7 +32,13 @@ import { sandboxPolicy } from "./sandbox.js";
 import { ledger, accountName } from "./ledger.mjs";
 async function launch(binding, keep = 30000) {
   if (!binding) throw fail(503, "Browser Cloudflare non collegato.");
-  return sleepBound(puppeteer.launch(binding, { keep_alive: keep }), 18000);
+  return sleepBound(
+    puppeteer.launch(binding, {
+      keep_alive: keep,
+      guardrails: { allowedDomains: [] },
+    }),
+    18000,
+  );
 }
 async function loadPage(browser, html, device) {
   const [width, height] = layouts[device] || layouts.desktop;
@@ -169,9 +176,16 @@ const keys = [
 ];
 function checkAction(d) {
   if (
-    !["open", "tap", "type", "key", "scroll", "refresh", "close"].includes(
-      d.action,
-    )
+    ![
+      "agent",
+      "open",
+      "tap",
+      "type",
+      "key",
+      "scroll",
+      "refresh",
+      "close",
+    ].includes(d.action)
   )
     throw fail(400, "Comando non valido.");
   if (
@@ -189,8 +203,32 @@ function checkAction(d) {
 }
 export async function remoteAction(d, env, account) {
   checkAction(d);
-  if (["linux", "nativeAndroid", "nativeIOS"].includes(d.device))
-    return nativeAction(d, env, account.user);
+  if (["linux", "nativeAndroid", "nativeIOS"].includes(d.device)) {
+    if (d.action === "agent")
+      throw fail(
+        403,
+        "Le prove automatiche sono disponibili solo nei progetti web.",
+      );
+    const existing = d.action==="open"?null:await account.send({ action: "native" });
+    if (
+      d.action !== "open" &&
+      (!existing.ticket ||
+        existing.ticket !== d.ticket ||
+        existing.until <= Date.now() ||
+        existing.device !== d.device)
+    )
+      throw fail(410, "Sessione scaduta.");
+    const result = await nativeAction(d, env, account.user);
+    const ticket = d.action === "open" ? crypto.randomUUID() : existing.ticket;
+    await account.send({
+      action: "native",
+      session:
+        d.action === "close"
+          ? null
+          : { ticket, device: d.device, until: Date.now() + 90000 },
+    });
+    return { ...result, ticket };
+  }
   if (!Object.hasOwn(layouts, d.device)) throw fail(400, "Profilo non valido.");
   const handle = d.action === "open" ? crypto.randomUUID() : d.ticket;
   if (typeof handle !== "string" || !/^[a-f0-9-]{36}$/.test(handle))
@@ -204,7 +242,7 @@ export async function remoteAction(d, env, account) {
   let browser,
     save = false;
   try {
-    let page, ticket;
+    let page, ticket, steps;
     if (d.action === "open") {
       if (typeof d.html !== "string" || !d.html || d.html.length > 65000)
         throw fail(400, "Apri prima un progetto.");
@@ -244,6 +282,12 @@ export async function remoteAction(d, env, account) {
         session: { ...s, until: Date.now() + 90000 },
       });
       const [w, h] = layouts[d.device];
+      await page.setViewport({ width: w, height: h, deviceScaleFactor: 1 });
+      page.on("dialog", (dialog) => {
+        void dialog.dismiss().catch(() => {});
+      });
+      if (d.action === "agent")
+        steps = await sleepBound(drivePreview(page, env, d.goal), 42000);
       if (d.action === "tap") await page.mouse.click(d.x * w, d.y * h);
       if (d.action === "scroll")
         await page.mouse.wheel({ deltaY: d.up ? -360 : 360 });
@@ -255,7 +299,7 @@ export async function remoteAction(d, env, account) {
       page.screenshot({ type: "jpeg", quality: 78, encoding: "base64" }),
     );
     save = true;
-    return { ticket, image: "data:image/jpeg;base64," + image };
+    return { ticket, steps, image: "data:image/jpeg;base64," + image };
   } catch (e) {
     if (e.public) throw e;
     throw fail(

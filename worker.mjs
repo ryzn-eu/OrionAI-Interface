@@ -200,7 +200,9 @@ const router = {
     if (
       !(
         await (
-          path === "/api/usage" || path === "/api/desktop"
+          path === "/api/usage" ||
+          (path === "/api/desktop" &&
+            req.headers.get("x-orion-control") === "1")
             ? env.INTERACTIVE
             : env.LIMIT
         ).limit({
@@ -218,15 +220,19 @@ const router = {
       if (["/api/usage", "/api/aura", "/api/checkout"].includes(path))
         return reply(200, await accountRequest(path, data, req, env));
       if (path === "/api/desktop") {
+        if (
+          req.headers.get("x-orion-control") === "1" &&
+          ["agent", "open"].includes(data.action)
+        )
+          return reply(400);
         const account = await resolveAccount(
           req,
           env,
           ["linux", "nativeAndroid", "nativeIOS"].includes(data.device),
         );
-        const settle =
-          data.action === "open"
-            ? await permit(req, env, { mode: "codex" }, account)
-            : async () => {};
+        const settle = ["open", "agent"].includes(data.action)
+          ? await permit(req, env, { mode: "codex" }, account)
+          : async () => {};
         let ok = false;
         try {
           const response = await remoteAction(data, env, account);
@@ -364,7 +370,7 @@ export default {
     res.headers.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
     res.headers.set(
       "Access-Control-Allow-Headers",
-      "Content-Type, Authorization",
+      "Content-Type, Authorization, X-Orion-Control",
     );
     res.headers.append("Vary", "Origin");
     return res;

@@ -56,7 +56,7 @@ async function cloud(body, signal) {
 }
 export async function generate(options) {
   const { mode, key, language, history, progress, signal } = options;
-  if (!token) throw Error("Collega Hugging Face per usare il cloud.");
+  if (!token) throw Error("Servizio di sviluppo non configurato.");
   if (mode === "chat")
     return converse({
       ...options,
@@ -69,6 +69,7 @@ export async function generate(options) {
               smart: "Qwen/Qwen4-35B-A3B",
               advance: "deepseek-ai/DeepSeek-V4-Pro",
               mostro: "moonshotai/Kimi-K2.7-Code",
+              infinity: "deepseek-ai/DeepSeek-V4-Pro",
             }[
               Object.keys(profiles).find(
                 (k) => profiles[k].model === body.model,

@@ -55,6 +55,9 @@ export function updateLedger(row, op, now) {
     case "link":
       row.aura = op.aura;
       return view();
+    case "native":
+      if (op.session !== undefined) row.native = op.session;
+      return row.native || {};
     case "session":
       if (op.session !== undefined) row.session = op.session;
       return row.session || {};
