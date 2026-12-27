@@ -1,10 +1,8 @@
 from playwright.sync_api import sync_playwright
 import sys
-firebase="""export function initializeApp(){};export function getAuth(){};export function signInWithPopup(){};export class GoogleAuthProvider{};export function onAuthStateChanged(a,cb){setTimeout(()=>cb({uid:"test",displayName:"Orion"}),100)};export function signOut(){};export function getDatabase(){};export function ref(){};export async function set(){};export async function get(){return {exists:()=>false}};export function child(){};export function push(){};export function onValue(){};"""
 calls=[]
 def stub(r):
  u=r.request.url
- if 'gstatic.com/firebasejs/' in u:return r.fulfill(body=firebase,content_type='application/javascript')
  if 'router.huggingface.co/v1/' in u:
   calls.append(r.request.post_data_json['model'])
   return r.fulfill(json={'choices':[{'message':{'content':'**Risposta** <img onerror=alert(1)>\n\n```js\nconst n=1;\n```'}}]})
@@ -22,25 +20,32 @@ base=sys.argv[1]
 with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
  for width in [390,1280]:
-  p=b.new_page(viewport={'width':width,'height':820},ignore_https_errors=True)
-  p.set_default_timeout(4500)
+  p=b.new_page(viewport={'width':width,'height':852})
+  p.set_default_timeout(3500)
   p.route('**/*',stub)
-  p.on('pageerror',lambda e: print('ERROR',str(e)[:160]))
   p.on('dialog',lambda d:d.accept())
   p.goto(base)
-  p.wait_for_selector('.bubble')
-  p.select_option('#modelSelector','mostro')
-  p.click('#provider');p.fill('#token','hf_testfixtureonly');p.click('#linkToken')
+  p.wait_for_timeout(500)
+  assert p.locator('#cards button').count()==4
+  p.click('[data-key=mostro]')
+  p.click('#link')
+  p.fill('#panel input[type=password]','hf_testfixtureonly')
+  p.click('#panel .primary')
   p.click('#debate')
-  p.screenshot(path='/tmp/firstai.png')
-  p.fill('#cmdInput','Test');p.click('#btnSend')
-  p.wait_for_selector('.bubble details')
-  assert p.locator('.bubble details').count()==2 and p.locator('.bubble img').count()==0
-  print(width,calls[-3:],p.evaluate('document.body.scrollWidth'),flush=True)
-  p.screenshot(path='/tmp/ai'+str(width)+'.png')
-  for mode in ['image','video']:
-   p.select_option('#mode',mode);p.fill('#cmdInput','paesaggio');p.click('#btnSend')
-   p.wait_for_timeout(450)
-   print(mode,p.locator('.bubble').last.inner_text()[:100],flush=True)
-   p.wait_for_selector('.bubble '+('img' if mode=='image' else 'video'))
+  p.fill('#cmdInput','Progetta un timer')
+  p.click('#btnSend')
+  p.wait_for_selector('#messages details',state='attached')
+  assert p.locator('#messages details').count()==2
+  assert p.locator('#messages [onerror]').count()==0
+  for i,t in [(1,'img'),(2,'video')]:
+   p.click('#mode')
+   p.locator('#panel button').nth(i).click()
+   p.fill('#cmdInput','Un tramonto')
+   p.click('#btnSend')
+   p.wait_for_selector('#messages '+t,state='attached')
+  p.reload()
+  p.wait_for_selector('#history button',state='attached')
+  p.evaluate('document.querySelector("[data-panel=gallery]").click()')
+  p.wait_for_selector('#panel video',state='attached')
+  print(width,'OK')
   p.close()

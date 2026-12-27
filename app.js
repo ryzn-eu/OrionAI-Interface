@@ -1,0 +1,1038 @@
+import { context } from "./models.js";
+import {
+  createIcons,
+  createElement,
+  PanelLeft,
+  SquarePen,
+  Search,
+  Images,
+  NotebookPen,
+  MessagesSquare,
+  Settings2,
+  UserRound,
+  ChevronUp,
+  ChevronDown,
+  Download,
+  ArrowUpRight,
+  RefreshCw,
+  Paperclip,
+  SlidersHorizontal,
+  Combine,
+  Mic,
+  ArrowUp,
+  X,
+  Zap,
+  Orbit,
+  Layers,
+  WandSparkles,
+  CircleCheck,
+  CodeXml,
+  Image,
+  Video,
+  PenLine,
+  Trash2,
+  Copy,
+  MessageSquare,
+  Square,
+  FolderOpen,
+  AudioLines,
+  Monitor,
+  MessageCircle,
+  Check,
+  Pin,
+  Plus,
+} from "lucide";
+import {
+  profiles,
+  mediaModels,
+  connect,
+  connected,
+  disconnect,
+  generate,
+  markdown,
+} from "./client.js";
+import * as db from "./backend.js";
+const $ = (id) => document.getElementById(id);
+const node = (tag, text, cls) => {
+  const e = document.createElement(tag);
+  if (text != null) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+};
+const button = (text, action, symbol, title) => {
+  const b = node("button");
+  if (symbol) b.append(createElement(symbol));
+  if (text) b.append(node("span", text, "cut"));
+  if (title) {
+    b.title = title;
+    b.setAttribute("aria-label", title);
+  }
+  b.onclick = action;
+  return b;
+};
+const icons = {
+  PanelLeft,
+  SquarePen,
+  Search,
+  Images,
+  NotebookPen,
+  MessagesSquare,
+  Settings2,
+  UserRound,
+  ChevronUp,
+  ChevronDown,
+  Download,
+  ArrowUpRight,
+  RefreshCw,
+  Paperclip,
+  SlidersHorizontal,
+  Combine,
+  Mic,
+  ArrowUp,
+  X,
+};
+createIcons({ icons });
+const form = $("cmdInput"),
+  panel = $("panel"),
+  modal = $("modal");
+let user = null,
+  ready = false,
+  state = { chats: [], tasks: [], notes: "" },
+  current = null,
+  job = null,
+  attachment = null,
+  assets = [],
+  localConsent = false;
+const pref = (key, defaultValue) =>
+  localStorage.getItem("orion." + key) || defaultValue;
+const remember = (key, value) => localStorage.setItem("orion." + key, value);
+let key = Object.hasOwn(profiles, pref("key", "")) ? pref("key") : "fast",
+  mode = "chat",
+  debate = false,
+  language = pref("language", "it"),
+  server = false;
+const modes = {
+  chat: ["Chat", MessageCircle, "testo e codice"],
+  image: ["Immagine", Image, "FLUX.1 Schnell"],
+  video: ["Video", Video, "Wan 2.2"],
+  local: ["Locale", Monitor, "Qwen 3 · WebGPU"],
+};
+const styles = {
+  fast: [Zap, "#63ddfe", "Risposte rapide"],
+  smart: [Layers, "#8ba2ff", "Testi e documenti"],
+  advance: [Orbit, "#cd91ff", "Analisi approfondite"],
+  mostro: [WandSparkles, "#ffb879", "Codice e design"],
+};
+const templates = [
+  [
+    CodeXml,
+    "Crea un’app",
+    "Progetta una dashboard per monitorare le spese mensili.",
+    "mostro",
+    "chat",
+  ],
+  [
+    Image,
+    "Genera un’immagine",
+    "Una città sospesa tra le nuvole, in stile rétro futurista.",
+    "smart",
+    "image",
+  ],
+  [
+    PenLine,
+    "Scrivi un testo",
+    "Trasforma i miei appunti in una presentazione convincente.",
+    "smart",
+    "chat",
+  ],
+  [
+    Video,
+    "Crea un video",
+    "Una camera sorvola un lago alpino al tramonto.",
+    "fast",
+    "video",
+  ],
+  [
+    Orbit,
+    "Analizza un problema",
+    "Confronta due strategie e valuta costi, rischi e benefici.",
+    "advance",
+    "chat",
+  ],
+  [
+    Zap,
+    "Organizza la giornata",
+    "Crea un piano realistico partendo da queste priorità.",
+    "fast",
+    "chat",
+  ],
+];
+const id = () => crypto.randomUUID();
+let toastId;
+function toast(text) {
+  $("toast").hidden = false;
+  $("toast").textContent = text;
+  clearTimeout(toastId);
+  toastId = setTimeout(() => ($("toast").hidden = true), 5200);
+}
+function show(title, ...parts) {
+  $("modalTitle").textContent = title;
+  panel.replaceChildren(...parts);
+  if (!modal.open) modal.showModal();
+}
+function close() {
+  modal.close();
+  document.body.classList.remove("expanded");
+}
+$("close").onclick = close;
+modal.onclose = () => {
+  if (!modal.open) panel.replaceChildren();
+};
+modal.onclick = (e) => {
+  if (e.target === modal && e.clientX < modal.getBoundingClientRect().left)
+    close();
+};
+$("menu").onclick = () => {
+  document.body.classList.remove("folded");
+  document.body.classList.add("expanded");
+};
+$("collapse").onclick = () => {
+  document.body.classList.remove("expanded");
+  if (innerWidth > 870) document.body.classList.add("folded");
+};
+$("shade").onclick = close;
+function commit(field, chat, removed) {
+  if (!ready) return;
+  if (user)
+    db.save(user.uid, field, chat || state[field], removed).catch(() =>
+      toast("Salvataggio cloud non riuscito. Esporta la chat prima di uscire."),
+    );
+  else
+    try {
+      db.local(state);
+    } catch {
+      toast("Spazio locale esaurito. Esporta la chat.");
+    }
+}
+function fileView(container, asset) {
+  const e = node(asset.kind === "video" ? "video" : "img");
+  e.src = asset.url;
+  e.controls = true;
+  e.alt = asset.prompt;
+  const a = node("a", "Scarica");
+  a.href = asset.url;
+  a.download =
+    "Orion-" + asset.id + "." + asset.blob.type.split("/")[1].split(";")[0];
+  container.append(e, a);
+}
+async function initialize(account) {
+  job?.abort();
+  disconnect();
+  ready = false;
+  user = account;
+  current = null;
+  attachment = null;
+  form.value = "";
+  for (const a of assets) URL.revokeObjectURL(a.url);
+  assets = [];
+  state = { chats: [], tasks: [], notes: "" };
+  $("who").textContent =
+    user?.displayName || user?.email || "Accedi con Google";
+  newChat();
+  const uid = user?.uid;
+  try {
+    const loaded = uid ? await db.load(uid) : db.guest();
+    if (uid !== user?.uid) return;
+    state = { ...state, ...loaded };
+    ready = true;
+    historyList();
+  } catch {
+    toast("Sincronizzazione non disponibile. Riprova dalle impostazioni.");
+  }
+  try {
+    const list = await db.media("get", uid || "guest");
+    if (uid !== user?.uid) return;
+    assets = list.map((a) => ({ ...a, url: URL.createObjectURL(a.blob) }));
+    if (current) render();
+  } catch {
+    toast("Galleria locale non disponibile.");
+  }
+}
+function update() {
+  const cloud = connected() || (server && user);
+  $("linkText").textContent = connected()
+    ? "Token HF"
+    : cloud
+      ? "Server AI"
+      : "Connetti AI";
+  $("link").classList.toggle("ready", !!cloud);
+  $("mark").replaceChildren(createElement(styles[key][0]));
+  $("mark").style.color = styles[key][1];
+  $("modelName").textContent =
+    mode === "local"
+      ? "Qwen 3 locale"
+      : mediaModels[mode]?.split("/")[1] || profiles[key].label;
+  $("mode").replaceChildren(
+    createElement(modes[mode][1]),
+    node("span", modes[mode][0]),
+    createElement(ChevronDown),
+  );
+  $("debate").disabled = mode !== "chat";
+  $("debate").setAttribute("aria-pressed", String(debate && mode === "chat"));
+  $("attach").hidden = !!mediaModels[mode];
+  $("attachment").hidden = !attachment;
+  if (attachment)
+    $("attachment").replaceChildren(
+      button(
+        attachment.name,
+        () => {
+          attachment = null;
+          update();
+        },
+        X,
+      ),
+    );
+  form.placeholder =
+    {
+      image: "Descrivi il soggetto, la luce e lo stile…",
+      video: "Descrivi la scena e il movimento della camera…",
+      local: "Scrivi a Qwen 3 sul dispositivo…",
+    }[mode] || "Chiedi qualcosa a Orion…";
+  for (const b of $("cards").children)
+    b.setAttribute(
+      "aria-pressed",
+      String(b.dataset.key === key && !mediaModels[mode] && mode !== "local"),
+    );
+  $("btnSend").replaceChildren(createElement(job ? Square : ArrowUp));
+  $("btnSend").setAttribute("aria-label", job ? "Interrompi" : "Invia");
+  $("progress").hidden = !job;
+}
+function choose(k, m = "chat") {
+  key = k;
+  mode = m;
+  if (mediaModels[m]) attachment = null;
+  remember("key", key);
+  close();
+  update();
+}
+for (const [k, p] of Object.entries(profiles)) {
+  const [symbol, color, sub] = styles[k],
+    b = button("", () => choose(k), symbol);
+  b.dataset.key = k;
+  b.style.setProperty("--c", color);
+  b.append(node("b", p.label), node("small", sub), createElement(CircleCheck));
+  $("cards").append(b);
+}
+let offset = 0;
+function suggestions() {
+  $("prompts").replaceChildren();
+  for (const [icon, title, text, k, m] of templates.slice(offset, offset + 3)) {
+    const b = button("", () => {
+      choose(k, m);
+      form.value = text;
+      form.focus();
+      form.select();
+    });
+    const label = node("b", null, "row");
+    label.append(createElement(icon), title);
+    b.append(label, node("span", text));
+    $("prompts").append(b);
+  }
+}
+$("refresh").onclick = () => {
+  offset = offset ? 0 : 3;
+  suggestions();
+};
+suggestions();
+function option(label, desc, symbol, action) {
+  const b = button("", action, symbol),
+    info = node("div", null, "stack");
+  info.append(node("b", label), node("small", desc));
+  b.append(info);
+  return b;
+}
+function models() {
+  show(
+    "Modelli Orion",
+    ...Object.entries(profiles).map(([k, p]) =>
+      option(
+        p.label,
+        styles[k][2] + " · " + p.model.split("/")[1],
+        styles[k][0],
+        () => choose(k),
+      ),
+    ),
+    node(
+      "p",
+      "Confronto usa tre modelli per proposta, revisione e sintesi. Consuma tre richieste.",
+    ),
+  );
+}
+$("pick").onclick = models;
+$("mode").onclick = () =>
+  show(
+    "Scegli uno strumento",
+    ...Object.entries(modes).map(([m, [label, icon, desc]]) =>
+      option(label, desc, icon, () => choose(key, m)),
+    ),
+  );
+$("debate").onclick = () => {
+  debate = !debate;
+  update();
+  if (debate) toast("Confronto attivo · tre richieste per ogni messaggio.");
+};
+function connection() {
+  const token = node("input");
+  token.type = "password";
+  token.autocomplete = "off";
+  token.placeholder = "Token personale hf_…";
+  token.setAttribute("aria-label", "Token Hugging Face");
+  const link = node("a", "Crea un token su Hugging Face ↗");
+  link.href =
+    "https://huggingface.co/settings/tokens/new?tokenType=fineGrained";
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  const error = node("p");
+  const use = button(
+    "Collega token",
+    () => {
+      try {
+        connect(token.value.trim());
+        close();
+        update();
+      } catch (e) {
+        error.textContent = e.message;
+      }
+    },
+    Check,
+  );
+  use.className = "primary";
+  show(
+    "Connetti AI",
+    node(
+      "p",
+      server
+        ? "API disponibile. Accedi con Google per usare il server o collega un token personale."
+        : "I modelli cloud richiedono un token Hugging Face con il solo permesso “Make calls to Inference Providers”. Resta in memoria fino al ricaricamento o all’uscita.",
+    ),
+    node(
+      "p",
+      "Le richieste usano i crediti del provider. Il testo viene inviato ai fornitori tramite Hugging Face. Immagini e video usano fal.ai.",
+    ),
+    link,
+    token,
+    error,
+    use,
+    option(
+      "Usa il modello locale",
+      "WebGPU · circa 1,3 GB al primo avvio",
+      Monitor,
+      () => choose(key, "local"),
+    ),
+  );
+  if (connected())
+    panel.append(
+      button("Scollega", () => {
+        job?.abort();
+        disconnect();
+        close();
+        update();
+      }),
+    );
+}
+$("link").onclick = connection;
+function account() {
+  const b = button(user ? "Esci" : "Accedi con Google", async () => {
+    try {
+      if (user) await db.logout();
+      else await db.login();
+      close();
+    } catch {
+      b.textContent = "Accesso non riuscito · Riprova";
+    }
+  });
+  b.className = "primary";
+  show(
+    user ? "Account" : "Accesso Orion",
+    node(
+      "p",
+      user
+        ? user.email
+        : "In modalità ospite le chat restano nel browser. Accedi per sincronizzare chat, note e attività con Firebase. I dati ospite restano separati.",
+    ),
+    b,
+  );
+}
+$("account").onclick = account;
+function settings() {
+  const lang = node("select");
+  lang.setAttribute("aria-label", "Lingua delle risposte");
+  for (const [code, label] of Object.entries({
+    it: "Italiano",
+    en: "English",
+    fr: "Français",
+    de: "Deutsch",
+    es: "Español",
+  }))
+    lang.add(new Option(label, code, false, language === code));
+  lang.onchange = () => {
+    language = lang.value;
+    remember("language", language);
+  };
+  show(
+    "Impostazioni",
+    node("p", "Lingua delle risposte"),
+    lang,
+    button("Motori e connessioni", connection, Orbit),
+    button("Account e sincronizzazione", account, UserRound),
+    node(
+      "p",
+      user
+        ? "Archivio Firebase · " + (ready ? "connesso" : "non sincronizzato")
+        : "Archivio locale · Ospite",
+    ),
+    node(
+      "p",
+      "I messaggi, le revisioni e il contenuto degli allegati vengono salvati nella cronologia. I media restano nel browser.",
+    ),
+  );
+  if (!ready)
+    panel.append(button("Riprova sincronizzazione", () => initialize(user)));
+}
+function newChat() {
+  close();
+  current = null;
+  $("conversation").hidden = true;
+  $("home").hidden = false;
+  $("dock").append($("composer"));
+  $("messages").replaceChildren();
+  $("share").disabled = true;
+  form.value = "";
+  form.style.height = "";
+  attachment = null;
+  historyList();
+  update();
+}
+$("new").onclick = $("fresh").onclick = newChat;
+function openChat(s) {
+  close();
+  current = s;
+  $("home").hidden = true;
+  $("conversation").hidden = false;
+  $("chatDock").append($("composer"));
+  $("share").disabled = false;
+  form.value = "";
+  attachment = null;
+  update();
+  historyList();
+  render();
+}
+function historyList() {
+  const box = $("history");
+  box.replaceChildren();
+  for (const s of [...state.chats].sort(
+    (a, b) => Number(!!b.pin) - Number(!!a.pin),
+  )) {
+    const row = node("div", null, "row");
+    const b = button(s.title, () => openChat(s), s.pin ? Pin : MessageSquare);
+    if (s === current) b.className = "active";
+    row.append(
+      b,
+      button("···", () => manage(s), null, "Gestisci chat"),
+    );
+    box.append(row);
+  }
+  if (!box.children.length)
+    box.append(node("p", "Le tue chat appariranno qui."));
+}
+function manage(s) {
+  const name = node("input");
+  name.value = s.title;
+  name.maxLength = 80;
+  function save() {
+    historyList();
+    commit("chats", s);
+    close();
+  }
+  show(
+    "Gestisci chat",
+    name,
+    button(
+      "Rinomina",
+      () => {
+        s.title = name.value.trim() || s.title;
+        save();
+      },
+      PenLine,
+    ),
+    button(
+      s.pin ? "Rimuovi da fissate" : "Fissa in alto",
+      () => {
+        s.pin = !s.pin;
+        save();
+      },
+      Pin,
+    ),
+    button("Esporta Markdown", () => download(s), Download),
+    button(
+      "Elimina chat",
+      () => {
+        if (!confirm("Eliminare questa conversazione?")) return;
+        if (s === current) newChat();
+        state.chats = state.chats.filter((c) => c !== s);
+        commit("chats", null, s.id);
+        historyList();
+        close();
+      },
+      Trash2,
+    ),
+  );
+}
+function download(s) {
+  if (!s) return;
+  const url = URL.createObjectURL(
+    new Blob(
+      [
+        "# " +
+          s.title +
+          "\n" +
+          s.messages
+            .map((m) => "\n## " + m.modelType + "\n\n" + m.text + "\n")
+            .join(""),
+      ],
+      { type: "text/markdown" },
+    ),
+  );
+  const a = node("a");
+  a.href = url;
+  a.download = "Orion-" + s.id + ".md";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+$("share").onclick = () => download(current);
+function search() {
+  const input = node("input"),
+    results = node("div", null, "stack");
+  input.placeholder = "Titolo o messaggio…";
+  input.oninput = () => {
+    results.replaceChildren();
+    const q = input.value.toLowerCase();
+    for (const s of state.chats)
+      if (
+        [s.title, ...s.messages.map((m) => m.text)].some((t) =>
+          t.toLowerCase().includes(q),
+        )
+      )
+        results.append(button(s.title, () => openChat(s), MessageSquare));
+    if (!results.children.length)
+      results.textContent = "Nessuna conversazione trovata.";
+  };
+  input.oninput();
+  show("Cerca nelle chat", input, results);
+  input.focus();
+}
+document.addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+    e.preventDefault();
+    newChat();
+    form.focus();
+  }
+  if (e.key === "Escape" && !modal.open) close();
+});
+function workspace() {
+  const notes = node("textarea"),
+    todo = node("input"),
+    list = node("div", null, "stack");
+  notes.value = state.notes;
+  notes.placeholder = "Appunti di progetto…";
+  todo.placeholder = "Aggiungi attività…";
+  const tasks = structuredClone(state.tasks);
+  function draw() {
+    list.replaceChildren();
+    tasks.forEach((t, i) => {
+      const r = node("label", null, "row"),
+        c = node("input");
+      c.type = "checkbox";
+      c.checked = t.done;
+      c.onchange = () => (t.done = c.checked);
+      r.append(
+        c,
+        node("span", t.text),
+        button(
+          "",
+          () => {
+            tasks.splice(i, 1);
+            draw();
+          },
+          Trash2,
+          "Elimina attività",
+        ),
+      );
+      list.append(r);
+    });
+  }
+  function add() {
+    if (todo.value.trim()) tasks.push({ text: todo.value.trim(), done: false });
+    todo.value = "";
+    draw();
+  }
+  todo.onkeydown = (e) => {
+    if (e.key === "Enter") add();
+  };
+  const row = node("div", null, "row");
+  row.append(todo, button("", add, Plus, "Aggiungi"));
+  const save = button(
+    "Salva area di lavoro",
+    () => {
+      if (!ready) return;
+      add();
+      state.notes = notes.value;
+      state.tasks = tasks;
+      commit("notes");
+      commit("tasks");
+      close();
+    },
+    Check,
+  );
+  save.className = "primary";
+  draw();
+  show("Area di lavoro", notes, node("h2", "Attività"), row, list, save);
+}
+function gallery() {
+  show(
+    "Galleria",
+    node(
+      "p",
+      assets.length
+        ? "File conservati su questo dispositivo."
+        : "Qui troverai le immagini e i video creati su questo dispositivo.",
+    ),
+    button("Crea immagine", () => choose(key, "image"), Image),
+    button("Crea video", () => choose(key, "video"), Video),
+  );
+  for (const a of [...assets].reverse()) {
+    const box = node("div");
+    fileView(box, a);
+    box.append(
+      node("p", a.prompt),
+      button(
+        "Elimina",
+        async () => {
+          if (!confirm("Eliminare il file dal dispositivo?")) return;
+          await db.media("delete", (user?.uid || "guest") + ":" + a.id);
+          URL.revokeObjectURL(a.url);
+          assets = assets.filter((x) => x !== a);
+          gallery();
+          if (current) render();
+        },
+        Trash2,
+      ),
+    );
+    panel.append(box);
+  }
+}
+async function forum() {
+  if (!user) return account();
+  const input = node("textarea"),
+    posts = node("div", null, "stack");
+  input.placeholder = "Messaggio pubblico…";
+  input.maxLength = 3000;
+  const send = button("Pubblica nel forum", async () => {
+    if (!input.value.trim()) return;
+    send.disabled = true;
+    try {
+      await db.publish(input.value.trim());
+      if (input.isConnected) forum();
+    } catch {
+      send.disabled = false;
+      posts.textContent = "Pubblicazione non riuscita.";
+    }
+  });
+  show(
+    "Forum globale",
+    node("p", "Il tuo nome e il messaggio saranno visibili agli altri utenti."),
+    input,
+    send,
+    posts,
+  );
+  try {
+    for (const p of await db.forum())
+      posts.append(node("b", p.author + " · " + p.date), node("p", p.content));
+  } catch {
+    posts.textContent = "Forum non disponibile.";
+  }
+}
+for (const b of document.querySelectorAll("[data-panel]"))
+  b.onclick = { search, workspace, gallery, forum, models, settings }[
+    b.dataset.panel
+  ];
+const copy = async (text) => {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast("Copiato");
+  } catch {
+    toast("Copia non disponibile. Seleziona il testo.");
+  }
+};
+function render() {
+  const box = $("messages");
+  box.replaceChildren();
+  for (const m of current.messages) {
+    const row = node(
+      "article",
+      null,
+      "message " + (m.sender === "user" ? "user" : "ai"),
+    );
+    if (m.sender === "user") row.textContent = m.text;
+    else {
+      const body = node("div");
+      body.innerHTML = markdown(m.text);
+      row.append(node("div", m.modelType + " · " + m.time, "meta"), body);
+      for (const pre of body.querySelectorAll("pre"))
+        pre.before(button("Copia codice", () => copy(pre.textContent), Copy));
+      if (m.media) {
+        const a = assets.find((x) => x.id === m.media);
+        if (a) fileView(row, a);
+        else row.append(node("small", "File non disponibile sul dispositivo."));
+      }
+      for (const [i, d] of Object.values(m.discussion || {}).entries()) {
+        const details = node("details"),
+          content = node("div");
+        content.innerHTML = markdown(d.text);
+        details.append(
+          node("summary", (i ? "Revisione" : "Proposta") + " · " + d.model),
+          content,
+        );
+        row.append(details);
+      }
+      row.append(button("Copia", () => copy(m.text), Copy));
+    }
+    if (m.failed)
+      row.append(
+        node("p", "Richiesta non completata."),
+        button(
+          "Riprova",
+          () => {
+            form.value = m.text;
+            form.focus();
+          },
+          RefreshCw,
+        ),
+      );
+    box.append(row);
+  }
+  requestAnimationFrame(
+    () => ($("conversation").scrollTop = $("conversation").scrollHeight),
+  );
+}
+$("attach").onclick = () => $("file").click();
+$("file").onchange = async (e) => {
+  const f = e.target.files[0];
+  e.target.value = "";
+  if (!f) return;
+  if (
+    f.size > 80000 ||
+    !/[.](txt|md|js|ts|jsx|tsx|json|html|py|rb|c|h|java|cpp|swift|css|csv|sql|xml|go|rs|yml|yaml|kt)$/i.test(
+      f.name,
+    )
+  )
+    return toast("Scegli un file di testo o codice fino a 80 kB.");
+  attachment = { name: f.name, text: await f.text() };
+  update();
+};
+const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (Speech) {
+  const mic = $("mic");
+  mic.hidden = false;
+  mic.onclick = () => {
+    const r = new Speech();
+    r.lang = language;
+    r.onstart = () => mic.classList.add("active");
+    r.onend = () => mic.classList.remove("active");
+    r.onerror = () => toast("Microfono non disponibile.");
+    r.onresult = (e) => {
+      form.value += " " + e.results[0][0].transcript;
+      form.focus();
+    };
+    r.start();
+  };
+}
+form.oninput = () => {
+  form.style.height = "auto";
+  form.style.height = form.scrollHeight + "px";
+};
+form.onkeydown = (e) => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+    e.preventDefault();
+    if (!job) send();
+  }
+};
+$("btnSend").onclick = () => (job ? job.abort() : send());
+async function remote(input) {
+  const auth = await db.bearer();
+  const response = await fetch("/api/generate", {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer " + auth,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      ...input,
+      history: context(input.history, profiles[input.key].context).map((m) => ({
+        sender: m.role === "user" ? "user" : "ai",
+        text: m.content,
+      })),
+    }),
+    signal: input.signal,
+  });
+  if (!response.ok)
+    throw Error(
+      "API Orion · " +
+        response.status +
+        ". Verifica accesso, crediti e limiti.",
+    );
+  return mediaModels[input.mode]
+    ? { blob: await response.blob(), text: "Creazione completata" }
+    : response.json();
+}
+async function send() {
+  if (!ready)
+    return toast(
+      "Archivio in caricamento. Se il problema persiste, riprova nelle impostazioni.",
+    );
+  const raw = form.value.trim(),
+    text =
+      raw +
+      (attachment
+        ? "\n\nAllegato " + attachment.name + ":\n" + attachment.text
+        : "");
+  if (!raw || job) return;
+  if (/\b(?:hf_|gsk_|sk-)[a-zA-Z0-9_-]{18,}/.test(text))
+    return toast("Rimuovi le chiavi dal messaggio o dal file.");
+  const media = !!mediaModels[mode],
+    useServer = server && user && !connected() && mode !== "local";
+  if (mode !== "local" && !connected() && !useServer) return connection();
+  if (
+    text.length >
+    (media ? 2400 : mode === "local" ? 3900 : profiles[key].context)
+  )
+    return toast(
+      "Testo troppo lungo per questo modello. Riduci il testo o cambia modello.",
+    );
+  if (mode === "local" && !localConsent) {
+    localConsent = confirm(
+      "Qwen 3 richiede WebGPU e circa 1,3 GB al primo download. Se hai effettuato l’accesso, il testo si sincronizza con Firebase. Continuare?",
+    );
+    if (!localConsent) return;
+  }
+  if (
+    media &&
+    !confirm(
+      "Generare con " +
+        mediaModels[mode] +
+        "? fal.ai può consumare crediti anche se interrompi.",
+    )
+  )
+    return;
+  const now = () =>
+    new Date().toLocaleTimeString("it-IT", {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  let chat = current;
+  if (!chat) {
+    chat = {
+      id: "sess_" + id(),
+      date: new Date().toLocaleDateString(),
+      title: raw.slice(0, 55),
+      messages: [],
+    };
+    state.chats.unshift(chat);
+  }
+  const human = {
+    text,
+    time: now(),
+    sender: "user",
+    modelType: "Tu",
+    mediaPrompt: media,
+  };
+  chat.messages.push(human);
+  commit("chats", chat);
+  openChat(chat);
+  const label = $("modelName").textContent,
+    kind = mode,
+    owner = user?.uid || "guest";
+  job = new AbortController();
+  const signal = AbortSignal.any([
+    job.signal,
+    AbortSignal.timeout(media || kind === "local" ? 600000 : 360000),
+  ]);
+  const progress = (t) => {
+    $("progress").textContent = t;
+  };
+  progress("Elaborazione…");
+  update();
+  try {
+    const history = media
+      ? [human]
+      : chat.messages
+          .filter((m) => !m.media && !m.mediaPrompt && !m.failed)
+          .slice(-80);
+    const input = {
+      key,
+      mode: kind,
+      language,
+      history,
+      debate: kind === "chat" && debate,
+      signal,
+      progress,
+    };
+    const reply = await (useServer ? remote(input) : generate(input));
+    signal.throwIfAborted();
+    if (!state.chats.includes(chat)) return;
+    if (!reply.text?.trim()) throw Error("Risposta vuota. Riprova.");
+    const m = { sender: "ai", modelType: label, text: reply.text, time: now() };
+    if (reply.discussion) m.discussion = reply.discussion;
+    if (reply.blob) {
+      const asset = { id: id(), kind, blob: reply.blob, prompt: text };
+      m.media = asset.id;
+      assets.push({ ...asset, url: URL.createObjectURL(asset.blob) });
+      try {
+        await db.media("put", owner + ":" + asset.id, asset);
+      } catch {
+        toast("Spazio insufficiente. Scarica subito il file.");
+      }
+    }
+    if (!state.chats.includes(chat)) return;
+    chat.messages.push(m);
+  } catch (e) {
+    human.failed = true;
+    if (current === chat && !form.value) form.value = text;
+    toast(
+      signal.aborted
+        ? "Richiesta interrotta o tempo esaurito."
+        : kind === "local"
+          ? "Verifica WebGPU, memoria e connessione."
+          : e instanceof TypeError
+            ? "Impossibile raggiungere il provider."
+            : e.message,
+    );
+  } finally {
+    job = null;
+    update();
+    if (state.chats.includes(chat)) {
+      commit("chats", chat);
+      if (current === chat) render();
+    }
+  }
+}
+newChat();
+db.observe(initialize);
+if (document.querySelector("meta[name=orion-api]"))
+  fetch("/api/health")
+    .then((r) => (r.ok ? r.json() : null))
+    .then((info) => {
+      server = !!info?.inference;
+      update();
+    })
+    .catch(() => {});

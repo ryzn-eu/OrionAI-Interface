@@ -1,929 +1,153 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="it">
-<head><script>if(location.protocol==='http:'&&['orion-ai.it','www.orion-ai.it'].includes(location.hostname)){const secure=new URL(location.href);secure.protocol='https:';location.replace(secure.href)}</script>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Orion.AI</title>
-    
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
-
-    <link rel="stylesheet" href="./studio.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
-    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
-    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
-
-    <style>
-        :root {
-            --bg-dark: #050508;
-            --glass-bg: rgba(255, 255, 255, 0.05);
-            --glass-panel: rgba(30, 30, 35, 0.55);
-            --glass-border: rgba(255, 255, 255, 0.12);
-            --glass-border-light: rgba(255, 255, 255, 0.2);
-            --accent-blue: #007AFF; 
-            --accent-purple: #AF52DE; 
-            --accent-green: #30D158;
-            --alert-orange: #FF9500;
-            --alert-red: #FF453A;
-            --text-main: #F2F2F7;
-            --text-dim: #8E8E93;
-            --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", sans-serif;
-            --font-mono: "SF Mono", "Fira Code", monospace;
-        }
-
-        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; font-family: var(--font-ui); }
-
-        body { 
-            background-color: var(--bg-dark); 
-            color: var(--text-main); 
-            height: 100dvh; 
-            width: 100vw; 
-            overflow: hidden; 
-            display: flex; 
-            -webkit-font-smoothing: antialiased; 
-        }
-
-        /* Fluid Ambient Background Blobs */
-        .ambient-bg {
-            position: absolute; width: 100%; height: 100%; top: 0; left: 0; z-index: 0; overflow: hidden; pointer-events: none;
-        }
-        .blob {
-            position: absolute; filter: blur(100px); opacity: 0.25; border-radius: 50%;
-            animation: float 20s infinite alternate ease-in-out;
-        }
-        .blob-1 { width: 500px; height: 500px; background: #007AFF; top: -100px; left: -100px; }
-        .blob-2 { width: 600px; height: 600px; background: #AF52DE; bottom: -150px; right: -100px; animation-delay: -5s; }
-        .blob-3 { width: 400px; height: 400px; background: #5856D6; top: 40%; left: 30%; animation-delay: -10s; }
-
-        @keyframes float {
-            0% { transform: translate(0, 0) scale(1); }
-            100% { transform: translate(50px, 80px) scale(1.15); }
-        }
-
-        #neural-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; opacity: 0.6; }
-
-        .app-layout { position: relative; z-index: 10; display: flex; width: 100%; height: 100%; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
-
-        /* Forced Google Auth Overlay */
-        .forced-auth-overlay {
-            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
-            background: rgba(5, 5, 8, 0.85); backdrop-filter: blur(40px); -webkit-backdrop-filter: blur(40px);
-            z-index: 9999; display: flex; justify-content: center; align-items: center; padding: 20px;
-        }
-        .forced-auth-card {
-            background: rgba(255, 255, 255, 0.08); border: 1px solid var(--glass-border-light);
-            border-radius: 30px; padding: 40px 32px; width: 100%; max-width: 420px; text-align: center;
-            box-shadow: 0 30px 80px rgba(0,0,0,0.6); display: flex; flex-direction: column; align-items: center; gap: 20px;
-        }
-        .forced-auth-card img { max-height: 60px; margin-bottom: 10px; }
-        .forced-auth-card h2 { font-size: 24px; font-weight: 700; letter-spacing: -0.5px; }
-        .forced-auth-card p { font-size: 14px; color: var(--text-dim); line-height: 1.5; }
-        .btn-google-login {
-            background: #ffffff; color: #000; border: none; padding: 14px 24px; border-radius: 20px;
-            font-size: 15px; font-weight: 600; cursor: pointer; transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-            display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%;
-            box-shadow: 0 10px 25px rgba(255,255,255,0.15);
-        }
-        .btn-google-login:hover { transform: scale(1.02); box-shadow: 0 15px 30px rgba(255,255,255,0.25); }
-
-        /* Banner Limit Advance */
-        .advance-banner {
-            position: absolute; top: 80px; left: 50%; transform: translateX(-50%); z-index: 100;
-            background: rgba(35, 25, 15, 0.85); border: 1px solid rgba(255, 149, 0, 0.4);
-            backdrop-filter: blur(25px); -webkit-backdrop-filter: blur(25px);
-            border-radius: 20px; padding: 14px 20px; display: none; align-items: center; gap: 14px;
-            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5); max-width: 90%; width: 580px; animation: slideDown 0.4s ease;
-        }
-        @keyframes slideDown { from { transform: translate(-50%, -20px); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
-        .advance-banner-text { font-size: 13px; line-height: 1.4; color: #FFE0B2; flex-grow: 1; }
-        .advance-banner-close { background: none; border: none; color: #FFE0B2; font-size: 20px; cursor: pointer; opacity: 0.7; }
-        .advance-banner-close:hover { opacity: 1; }
-
-        /* Sidebars */
-        .sidebar, .right-sidebar {
-            width: 300px; background: var(--glass-panel); backdrop-filter: blur(40px) saturate(180%);
-            -webkit-backdrop-filter: blur(40px) saturate(180%); border-right: 1px solid var(--glass-border);
-            display: flex; flex-direction: column; transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-            z-index: 40; position: absolute; height: 100%; left: 0; transform: translateX(-100%);
-        }
-        .right-sidebar { left: auto; right: 0; border-right: none; border-left: 1px solid var(--glass-border); transform: translateX(100%); }
-        .sidebar.open, .right-sidebar.open { transform: translateX(0); box-shadow: 0 0 60px rgba(0,0,0,0.6); }
-
-        @media (min-width: 1141px) {
-            .sidebar, .right-sidebar { position: relative; transform: translateX(0); box-shadow: none; flex-shrink: 0; }
-        }
-
-        .auth-panel { padding: 20px; border-bottom: 1px solid var(--glass-border); }
-        .brand-logo-area { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
-        .orion-logo-container { cursor: pointer; display: flex; align-items: center; gap: 10px; }
-        .close-sidebar { background: none; border: none; color: var(--text-dim); font-size: 24px; cursor: pointer; }
-        @media (min-width: 1141px) { .close-sidebar { display: none; } }
-
-        .auth-card {
-            background: rgba(255,255,255,0.04); border: 1px solid var(--glass-border);
-            border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 10px;
-        }
-        .user-status { font-size: 11px; color: var(--accent-green); font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; }
-
-        .btn-auth, .btn-new-chat, .btn-forum {
-            background: rgba(255,255,255,0.08); color: var(--text-main); padding: 12px; border-radius: 14px;
-            font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.25s; border: 1px solid var(--glass-border);
-            display: flex; justify-content: center; align-items: center; gap: 8px; width: 100%;
-        }
-        .btn-auth:hover, .btn-new-chat:hover, .btn-forum:hover { background: rgba(255,255,255,0.15); transform: translateY(-1px); }
-        .btn-new-chat { margin-bottom: 8px; background: var(--accent-blue); color: white; border: none; box-shadow: 0 4px 20px rgba(0, 122, 255, 0.35); }
-        .btn-new-chat:hover { background: #0066CC; }
-        .btn-forum { margin-bottom: 16px; background: rgba(175, 82, 222, 0.12); border: 1px solid rgba(175, 82, 222, 0.3); color: #D084FF; }
-        .btn-forum:hover { background: rgba(175, 82, 222, 0.25); }
-
-        .user-profile { display: flex; align-items: center; gap: 12px; }
-        .user-avatar { width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid var(--glass-border-light); }
-        .user-info { display: flex; flex-direction: column; }
-        .user-name { font-size: 13px; font-weight: 600; }
-        .user-email { font-size: 10px; color: var(--text-dim); }
-        .btn-logout { background: transparent; border: none; color: var(--alert-red); font-size: 11px; cursor: pointer; margin-top: 4px; text-align: left; font-weight: 600; }
-
-        .history-panel { flex-grow: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
-        .history-panel::-webkit-scrollbar { display: none; }
-
-        .chat-item {
-            padding: 12px 14px; border-radius: 14px; cursor: pointer; transition: 0.25s;
-            background: transparent; border: 1px solid transparent; position: relative;
-            display: flex; justify-content: space-between; align-items: center;
-        }
-        .chat-item:hover { background: rgba(255,255,255,0.05); }
-        .chat-item.active { background: rgba(0, 122, 255, 0.15); border-color: rgba(0, 122, 255, 0.3); }
-        .chat-item-content { overflow: hidden; flex-grow: 1; }
-        .chat-item-title { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-main); }
-        .chat-item.active .chat-item-title { color: #64D2FF; font-weight: 600; }
-        .chat-item-date { font-size: 10px; color: var(--text-dim); margin-top: 4px; }
-
-        .chat-options-btn { background: transparent; border: none; color: var(--text-dim); cursor: pointer; padding: 4px; border-radius: 50%; display: flex; transition: color 0.2s; }
-        .chat-options-btn:hover { color: var(--alert-red); }
-
-        .sidebar-footer { padding: 16px 20px; border-top: 1px solid var(--glass-border); display: flex; align-items: center; gap: 10px; background: rgba(0,0,0,0.2); margin-top: auto; }
-        .horizon-brand-text { font-size: 11px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; background: linear-gradient(90deg, #fff, var(--text-dim)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-
-        .main-area { flex-grow: 1; display: flex; flex-direction: column; position: relative; min-width: 0; }
-
-        .main-header {
-            padding: 14px 24px; border-bottom: 1px solid var(--glass-border); display: flex; justify-content: space-between; align-items: center;
-            background: rgba(10, 10, 15, 0.4); backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px); position: relative; z-index: 20;
-        }
-
-        .header-left, .header-right { display: flex; align-items: center; gap: 12px; position: relative; }
-        .icon-btn { background: transparent; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 6px; border-radius: 10px; transition: 0.2s; color: var(--text-main); }
-        .icon-btn:hover { background: rgba(255,255,255,0.1); }
-        .icon-btn svg { width: 22px; height: 22px; stroke: currentColor; stroke-width: 1.8; fill: none; }
-
-        .desktop-only { display: block; }
-        .mobile-only { display: none; }
-        @media (max-width: 1140px) {
-            .desktop-only { display: none !important; } 
-            .mobile-only { display: flex !important; } 
-            .main-header { padding: 10px 14px; }
-        }
-
-        /* Modern iOS Glass Selectors */
-        .ios-select-wrapper { position: relative; display: flex; align-items: center; }
-        .ios-select {
-            appearance: none; -webkit-appearance: none;
-            background: rgba(255, 255, 255, 0.08); border: 1px solid var(--glass-border-light);
-            color: var(--text-main); padding: 8px 32px 8px 14px; border-radius: 14px;
-            font-size: 13px; font-weight: 600; outline: none; cursor: pointer; transition: all 0.25s;
-            backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
-        }
-        .ios-select:hover { background: rgba(255, 255, 255, 0.14); border-color: rgba(255,255,255,0.3); }
-        .ios-select option { background: #1C1C1E; color: #fff; }
-        .ios-select-arrow { position: absolute; right: 12px; pointer-events: none; width: 10px; height: 6px; fill: var(--text-dim); }
-
-        .model-badge {
-            padding: 4px 10px; border-radius: 10px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
-        }
-        .badge-fast { background: rgba(48, 209, 88, 0.15); color: #30D158; border: 1px solid rgba(48, 209, 88, 0.3); }
-        .badge-smart { background: rgba(0, 122, 255, 0.15); color: #64D2FF; border: 1px solid rgba(0, 122, 255, 0.3); }
-        .badge-advance { background: rgba(175, 82, 222, 0.15); color: #D084FF; border: 1px solid rgba(175, 82, 222, 0.3); }
-
-        /* View Container */
-        .view-container { flex-grow: 1; position: relative; overflow: hidden; display: flex; flex-direction: column; }
-        .chat-view { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; flex-direction: column; transition: 0.3s opacity; z-index: 10; }
-        .forum-view { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; flex-direction: column; transition: 0.3s opacity; z-index: 5; opacity: 0; pointer-events: none; background: rgba(5, 5, 8, 0.85); backdrop-filter: blur(20px); }
-        .view-active { z-index: 15 !important; opacity: 1 !important; pointer-events: auto !important; }
-
-        .chat-stream { flex-grow: 1; padding: 24px 12%; overflow-y: auto; display: flex; flex-direction: column; gap: 24px; scroll-behavior: smooth; }
-        .chat-stream::-webkit-scrollbar { display: none; }
-
-        @media (max-width: 1140px) { .chat-stream { padding: 16px 5%; gap: 16px; } }
-
-        .msg-wrap { display: flex; flex-direction: column; width: 100%; animation: msgPop 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-        @keyframes msgPop { from { opacity: 0; transform: translateY(15px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
-
-        .msg-meta { font-size: 11px; color: var(--text-dim); margin-bottom: 6px; padding: 0 4px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
-        .msg-user { align-items: flex-end; }
-        .msg-ai { align-items: flex-start; }
-        .msg-user .msg-meta { display: none; }
-
-        .bubble { max-width: 82%; padding: 14px 18px; font-size: 15px; line-height: 1.55; font-weight: 400; border-radius: 20px; box-shadow: 0 8px 25px rgba(0,0,0,0.25); word-break: break-word; }
-        .bubble p { margin-bottom: 8px; } .bubble p:last-child { margin-bottom: 0; }
-        .bubble strong { font-weight: 700; color: #fff; }
-
-        .msg-user .bubble { background: linear-gradient(135deg, #007AFF, #0055B8); color: #fff; border-bottom-right-radius: 4px; }
-        .msg-ai .bubble { 
-            background: rgba(255, 255, 255, 0.06); color: var(--text-main); border-bottom-left-radius: 4px;
-            border: 1px solid var(--glass-border); backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px); 
-        }
-
-        .input-console { padding: 16px 12%; position: relative; z-index: 20; background: linear-gradient(180deg, transparent 0%, rgba(5,5,8,0.9) 100%); }
-        @media (max-width: 1140px) { .input-console { padding: 12px 4%; } }
-
-        .input-glass-box {
-            display: flex; align-items: flex-end; background: rgba(30, 30, 35, 0.65); border: 1px solid var(--glass-border-light);
-            border-radius: 26px; padding: 8px 12px 8px 20px; backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px);
-            transition: all 0.3s ease; box-shadow: 0 10px 40px rgba(0,0,0,0.4);
-        }
-        .input-glass-box:focus-within { border-color: rgba(255, 255, 255, 0.4); box-shadow: 0 12px 45px rgba(0,122,255,0.25); transform: translateY(-1px); }
-
-        .console-textarea { flex-grow: 1; background: transparent; border: none; outline: none; color: var(--text-main); font-size: 15px; resize: none; max-height: 180px; min-height: 24px; padding: 6px 0; line-height: 1.4; }
-
-        .btn-transmit {
-            background: var(--accent-blue); border: none; width: 38px; height: 38px; border-radius: 50%; display: flex; justify-content: center; align-items: center; cursor: pointer; transition: 0.25s; margin-left: 10px; flex-shrink: 0; box-shadow: 0 4px 15px rgba(0, 122, 255, 0.4);
-        }
-        .btn-transmit svg { width: 16px; height: 16px; fill: #fff; transform: translateX(1px); }
-        .btn-transmit:hover { transform: scale(1.06); }
-
-        /* Forum & Workspace Styles */
-        .forum-header { padding: 20px 10%; border-bottom: 1px solid var(--glass-border); display: flex; flex-direction: column; gap: 10px; }
-        .forum-title { font-size: 20px; font-weight: 700; color: #D084FF; display: flex; align-items: center; justify-content: space-between; width: 100%; }
-        .forum-main-view { display: flex; flex-direction: column; flex-grow: 1; overflow: hidden; }
-        .forum-stream { flex-grow: 1; padding: 20px 10%; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
-        .forum-post { background: rgba(255,255,255,0.04); border: 1px solid var(--glass-border); border-radius: 18px; padding: 16px; backdrop-filter: blur(20px); }
-
-        .right-panel-header { padding: 20px; border-bottom: 1px solid var(--glass-border); display: flex; justify-content: space-between; align-items: center; }
-        .right-panel-title { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
-        .notes-area { flex-grow: 1; padding: 16px; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; }
-        .notepad { width: 100%; height: 180px; background: rgba(255,255,255,0.04); border: 1px solid var(--glass-border); border-radius: 14px; padding: 12px; color: var(--text-main); resize: vertical; outline: none; font-size: 13px; font-family: var(--font-mono); }
-        .task-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
-        .task-item { display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,0.04); padding: 8px 12px; border-radius: 12px; }
-        .task-item input[type="text"] { background: transparent; border: none; color: var(--text-main); flex-grow: 1; outline: none; font-size: 13px; }
-    </style>
-<script defer src="./horizon-holidays.js?v=2"></script>
-</head>
-<body>
-
-    <!-- Ambient Gradient Blobs -->
-    <div class="ambient-bg">
-        <div class="blob blob-1"></div>
-        <div class="blob blob-2"></div>
-        <div class="blob blob-3"></div>
-    </div>
-
-    <canvas id="neural-canvas"></canvas>
-
-    <!-- Forced Firebase Google Login Overlay -->
-    <div class="forced-auth-overlay" id="forcedAuthOverlay" style="display: none;">
-        <div class="forced-auth-card">
-            <img src="https://raw.githubusercontent.com/ryzn-eu/OrionAI-Interface/main/47E493BD-D827-4C51-95CE-0270B360ED0A%20(1).png" alt="Orion AI Logo">
-            <h2>Accedi a Orion.AI</h2>
-            <p>Per utilizzare le funzionalità avanzate e la sincronizzazione cloud, effettua l'accesso con il tuo account Google via Firebase.</p>
-            <button class="btn-google-login" onclick="window.loginConGoogle()">
-                <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
-                Continua con Google
-            </button>
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0a0b14" />
+    <title>Orion AI · Horizon</title>
+    <link rel="icon" href="mark.svg" />
+    <link rel="stylesheet" href="studio.css?v=3" />
+    <link rel="preload" href="aurora.webp" as="image" />
+    <script type="module" src="dist/app.js?v=3"></script>
+  </head>
+  <body>
+    <div id="shade"></div>
+    <aside id="sidebar">
+      <div class="brand">
+        <img src="mark.svg" alt="" width="39" />Orion <span>AI</span
+        ><button id="collapse" aria-label="Chiudi pannello">
+          <i data-lucide="panel-left"></i>
+        </button>
+      </div>
+      <button id="new">
+        <i data-lucide="square-pen"></i>Nuova chat <kbd>⌘ K</kbd>
+      </button>
+      <nav>
+        <button data-panel="search">
+          <i data-lucide="search"></i>Cerca nelle chat
+        </button>
+        <button data-panel="gallery">
+          <i data-lucide="images"></i>Galleria
+        </button>
+        <button data-panel="workspace">
+          <i data-lucide="notebook-pen"></i>Area di lavoro
+        </button>
+        <button data-panel="forum">
+          <i data-lucide="messages-square"></i>Forum
+        </button>
+      </nav>
+      <div class="recent">
+        <h3>Conversazioni</h3>
+        <div id="history"></div>
+      </div>
+      <div id="bottom">
+        <button data-panel="settings">
+          <i data-lucide="settings-2"></i>Impostazioni
+        </button>
+        <button id="account">
+          <span class="avatar"><i data-lucide="user-round"></i></span
+          ><span id="who">Accedi con Google</span
+          ><i data-lucide="chevron-up"></i>
+        </button>
+      </div>
+    </aside>
+    <main>
+      <header>
+        <button id="menu" aria-label="Apri pannello">
+          <i data-lucide="panel-left"></i>
+        </button>
+        <button id="pick" aria-label="Scegli modello">
+          <span id="mark"></span><b id="modelName">Orion Flash</b
+          ><i data-lucide="chevron-down"></i>
+        </button>
+        <div class="right">
+          <button id="link">
+            <span></span><b id="linkText">Connetti AI</b>
+          </button>
+          <button id="share" aria-label="Esporta chat" title="Esporta chat">
+            <i data-lucide="download"></i>
+          </button>
+          <button id="fresh" aria-label="Nuova chat">
+            <i data-lucide="square-pen"></i>
+          </button>
         </div>
-    </div>
-
-    <dialog id="connection" aria-labelledby="accessTitle">
-        <button class="dialogClose" onclick="this.closest('dialog').close()" aria-label="Chiudi">×</button>
-        <h2 id="accessTitle">Motori di Orion</h2>
-        <p>Per i quattro profili, immagini e video usa un token personale Hugging Face con il solo permesso “Make calls to Inference Providers”. Le richieste consumano i tuoi crediti. Confronto ne invia tre.</p>
-        <a target="_blank" rel="noopener noreferrer" href="https://huggingface.co/settings/tokens/new?tokenType=fineGrained">Crea un token su Hugging Face ↗</a>
-        <p>Il token rimane in memoria fino al ricaricamento o all’uscita. Il testo va al provider scelto tramite Hugging Face. I media usano fal.ai. La cronologia testuale si sincronizza con Firebase anche in modalità locale.</p>
-        <label>Token personale<input id="token" autocomplete="off" type="password" placeholder="hf_…"></label>
-        <output id="notice"></output>
-        <button id="linkToken">Usa token</button><button id="disconnect">Scollega</button>
-        <button id="local">Usa Qwen 3 locale · WebGPU</button>
+      </header>
+      <section id="home">
+        <div class="landscape"></div>
+        <div class="welcome">
+          <div class="eyebrow"><span></span>ORION AI<span></span></div>
+          <h1>Cosa creiamo <em>oggi?</em></h1>
+          <p>Scrivi, progetta o dai forma a un’idea.</p>
+        </div>
+        <div id="dock"></div>
+        <div class="content">
+          <div class="section">
+            <h2>Scegli il tuo modello</h2>
+            <button data-panel="models">
+              Confronta modelli <i data-lucide="arrow-up-right"></i>
+            </button>
+          </div>
+          <div id="cards"></div>
+          <div class="section">
+            <h2>Da dove vuoi iniziare?</h2>
+            <button id="refresh">
+              <i data-lucide="refresh-cw"></i>Altri spunti
+            </button>
+          </div>
+          <div id="prompts"></div>
+        </div>
+      </section>
+      <section id="conversation" hidden>
+        <div id="messages" role="log" aria-live="polite"></div>
+        <div id="chatDock"></div>
+      </section>
+      <div id="composer">
+        <div id="attachment" hidden></div>
+        <textarea
+          id="cmdInput"
+          rows="2"
+          placeholder="Chiedi qualcosa a Orion…"
+          aria-label="Messaggio"
+        ></textarea>
+        <div class="tools">
+          <button
+            id="attach"
+            title="Allega testo o codice"
+            aria-label="Allega testo o codice"
+          >
+            <i data-lucide="paperclip"></i></button
+          ><input hidden type="file" id="file" />
+          <button id="mode">
+            <i data-lucide="sliders-horizontal"></i><span>Chat</span
+            ><i data-lucide="chevron-down"></i>
+          </button>
+          <button
+            id="debate"
+            aria-pressed="false"
+            title="Proposta, revisione e sintesi · tre richieste"
+          >
+            <i data-lucide="combine"></i>Confronto
+          </button>
+          <button id="mic" aria-label="Dettatura" hidden>
+            <i data-lucide="mic"></i>
+          </button>
+          <button id="btnSend" aria-label="Invia">
+            <i data-lucide="arrow-up"></i>
+          </button>
+        </div>
+        <div id="progress" role="status" hidden></div>
+      </div>
+    </main>
+    <dialog id="modal">
+      <div class="section">
+        <h2 id="modalTitle"></h2>
+        <button id="close" aria-label="Chiudi"><i data-lucide="x"></i></button>
+      </div>
+      <div id="panel"></div>
     </dialog>
-    <div class="app-layout">
-        <!-- Sidebar Sinistra -->
-        <aside class="sidebar" id="sidebar">
-            <div class="auth-panel">
-                <div class="brand-logo-area">
-                    <div class="orion-logo-container" onclick="window.switchToChat()">
-                        <img src="https://raw.githubusercontent.com/ryzn-eu/OrionAI-Interface/main/47E493BD-D827-4C51-95CE-0270B360ED0A%20(1).png" alt="Orion AI" style="max-height: 40px; width: auto;">
-                    </div>
-                    <button class="close-sidebar" onclick="window.toggleSidebar()">&times;</button>
-                </div>
-                
-                <div class="auth-card" id="authCard"></div>
-            </div>
-            
-            <div class="history-panel">
-                <button class="btn-new-chat" id="ui-new-chat-btn" onclick="window.creaNuovaSessione()">
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-                    Nuova Chat
-                </button>
-                <button class="btn-forum" id="ui-forum-btn" onclick="window.toggleForum()">
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
-                    Forum Globale
-                </button>
-                <div id="historyList"></div>
-            </div>
-
-            <div class="sidebar-footer">
-                <span class="horizon-brand-text">Global Horizon AI</span>
-            </div>
-        </aside>
-
-        <main class="main-area" onclick="window.chiudiMenuPopup()">
-            <header class="main-header">
-                <div class="header-left">
-                    <button class="icon-btn mobile-only" onclick="window.toggleSidebar(event)">
-                        <svg viewBox="0 0 24 24"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
-                    </button>
-
-                    <!-- Selezione Modello iOS Dropdown -->
-                    <div class="ios-select-wrapper">
-                        <select id="modelSelector" aria-label="Profilo Orion" class="ios-select" onchange="window.gestisciCambioModello(this.value)">
-                            <option value="fast">⚡ Orion Fast</option>
-                            <option value="smart">Orion Medio</option>
-                            <option value="advance">Orion Avanzato</option>
-                            <option value="mostro">Orion Mostro</option>
-                        </select>
-                        <svg class="ios-select-arrow" viewBox="0 0 10 6"><path d="M1 1l4 4 4-4"/></svg>
-                    </div>
-
-                    <!-- Badge Modello Selezionato -->
-                    <span id="modelBadge" class="model-badge badge-fast">Fast</span>
-                </div>
-
-                <div class="header-right">
-                    <div class="ios-select-wrapper desktop-only">
-                        <select id="langSelector" class="ios-select" onchange="window.cambiaLinguaManuale(this.value)">
-                            <option value="it">Italiano</option><option value="en">English</option><option value="fr">Français</option>
-                            <option value="de">Deutsch</option><option value="es">Español</option>
-                        </select>
-                        <svg class="ios-select-arrow" viewBox="0 0 10 6"><path d="M1 1l4 4 4-4"/></svg>
-                    </div>
-
-                    <button class="icon-btn" onclick="window.toggleFullScreen()" title="Schermo intero">
-                        <svg viewBox="0 0 24 24" stroke="currentColor"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path></svg>
-                    </button>
-
-                    <button class="icon-btn mobile-only" onclick="window.toggleRightSidebar(event)">
-                        <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path></svg>
-                    </button>
-                </div>
-            </header>
-
-            <div class="view-container">
-                <!-- Chat View -->
-                <div class="chat-view view-active" id="chatView">
-                    <div class="chat-stream" id="chatStream"></div>
-                    <footer class="input-console">
-                        <div id="studio">
-                            <select id="mode" aria-label="Modalità">
-                                <option value="chat">Chat</option><option value="image">Immagine</option><option value="video">Video</option><option value="local">Locale</option>
-                            </select>
-                            <button id="debate" aria-pressed="false" title="Proposta, revisione e sintesi con tre modelli">Confronto</button>
-                            <button id="provider">Collega HF</button>
-                        </div>
-                        <div id="workbar"><span id="stage" role="status"></span><button hidden id="stop">Interrompi</button></div>
-                        <div class="input-glass-box" id="inputBoxWrap">
-                            <textarea id="cmdInput" class="console-textarea" placeholder="Invia un messaggio a Orion..." rows="1" oninput="window.autoExpand(this)"></textarea>
-                            <button class="btn-transmit" id="btnSend" aria-label="Invia" onclick="window.inviaMessaggio()">
-                                <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" /></svg>
-                            </button>
-                        </div>
-                    </footer>
-                </div>
-
-                <!-- Forum View -->
-                <div class="forum-view" id="forumView">
-                    <div class="forum-header">
-                        <div class="forum-title">
-                            <span>Global Horizon Forum</span>
-                        </div>
-                    </div>
-                    <div class="forum-main-view" id="forumMainView">
-                        <div class="forum-stream" id="forumStream"></div>
-                        <div style="padding: 16px 10%; display: flex; gap: 10px; background: rgba(0,0,0,0.2); border-top: 1px solid var(--glass-border);">
-                            <input type="text" id="forumInput" placeholder="Scrivi un messaggio per la community..." style="flex-grow:1; background:rgba(255,255,255,0.06); border:1px solid var(--glass-border); border-radius:14px; padding:10px 14px; color:#fff; outline:none; font-size:14px;" onkeydown="if(event.key==='Enter') window.pubblicaPostForum()" />
-                            <button onclick="window.pubblicaPostForum()" style="background:var(--accent-purple); color:#fff; border:none; padding:10px 18px; border-radius:14px; font-weight:600; cursor:pointer;">Invia</button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </main>
-
-        <!-- Sidebar Destra / Workspace -->
-        <aside class="right-sidebar" id="rightSidebar">
-            <div class="right-panel-header">
-                <span class="right-panel-title" id="ui-workspace-title">Workspace</span>
-                <button class="close-sidebar" onclick="window.toggleRightSidebar()">&times;</button>
-            </div>
-            
-            <div class="notes-area">
-                <div>
-                    <div style="font-size: 11px; color: var(--text-dim); margin-bottom: 8px; font-weight: 600; text-transform: uppercase;">Appunti Rapidi</div>
-                    <textarea class="notepad" id="quickNotes" oninput="window.salvaNote()"></textarea>
-                </div>
-                <div>
-                    <div style="font-size: 11px; color: var(--text-dim); margin-bottom: 8px; font-weight: 600; text-transform: uppercase;">Task Attivi</div>
-                    <ul class="task-list" id="taskList"></ul>
-                    <div style="margin-top:10px; font-size:12px; color:var(--accent-blue); cursor:pointer;" onclick="window.aggiungiTask()">+ Aggiungi Task</div>
-                </div>
-            </div>
-        </aside>
-    </div>
-
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-app.js";
-        import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js";
-        import { getDatabase, ref, set, get, child, push, onValue } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-database.js";
-
-        const firebaseConfig = {
-            apiKey: "AIzaSyDnBwtsAg02rn1HDV0kLFCrbJB9Dzk0Izc",
-            authDomain: "ai-orion.firebaseapp.com",
-            databaseURL: "https://ai-orion-default-rtdb.europe-west1.firebasedatabase.app",
-            projectId: "ai-orion",
-            storageBucket: "ai-orion.firebasestorage.app",
-            messagingSenderId: "337095256767",
-            appId: "1:337095256767:web:238639a10db8d913e0340a"
-        };
-
-        const app = initializeApp(firebaseConfig); 
-        const auth = getAuth(app); 
-        const db = getDatabase(app); 
-        const provider = new GoogleAuthProvider();
-
-        let currentUser = null;
-        let isDataLoaded = false;
-        let currentLangCode = 'it';
-        let currentView = 'chat';
-
-        import {profiles,mediaModels,connect,connected,disconnect,generate,markdown} from "./dist/client.js";
-        function safe(text){
-            const node=document.createElement("span");node.textContent=String(text);
-            return node.innerHTML.replaceAll('"',"&quot;").replaceAll("'","&#39;");
-        }
-        let currentSessionId = null;
-        let chatSessions = [];
-
-
-
-        // Sfondo Animato Neural Canvas
-        function initNeuralCanvas() {
-            const canvas = document.getElementById('neural-canvas');
-            if (!canvas) return;
-            const ctx = canvas.getContext('2d');
-            let width = canvas.width = window.innerWidth;
-            let height = canvas.height = window.innerHeight;
-
-            window.addEventListener('resize', () => {
-                width = canvas.width = window.innerWidth;
-                height = canvas.height = window.innerHeight;
-            });
-
-            const numNodes = 35;
-            const nodes = [];
-
-            for (let i = 0; i < numNodes; i++) {
-                nodes.push({
-                    x: Math.random() * width,
-                    y: Math.random() * height,
-                    vx: (Math.random() - 0.5) * 0.5,
-                    vy: (Math.random() - 0.5) * 0.5,
-                    radius: Math.random() * 2 + 1
-                });
-            }
-
-            function animate() {
-                ctx.clearRect(0, 0, width, height);
-                for (let i = 0; i < numNodes; i++) {
-                    let n = nodes[i];
-                    n.x += n.vx;
-                    n.y += n.vy;
-
-                    if (n.x < 0 || n.x > width) n.vx *= -1;
-                    if (n.y < 0 || n.y > height) n.vy *= -1;
-
-                    ctx.beginPath();
-                    ctx.arc(n.x, n.y, n.radius, 0, Math.PI * 2);
-                    ctx.fillStyle = 'rgba(0, 122, 255, 0.4)';
-                    ctx.fill();
-
-                    for (let j = i + 1; j < numNodes; j++) {
-                        let n2 = nodes[j];
-                        let dist = Math.hypot(n.x - n2.x, n.y - n2.y);
-                        if (dist < 130) {
-                            ctx.beginPath();
-                            ctx.moveTo(n.x, n.y);
-                            ctx.lineTo(n2.x, n2.y);
-                            ctx.strokeStyle = `rgba(0, 122, 255, ${0.18 * (1 - dist / 130)})`;
-                            ctx.lineWidth = 0.8;
-                            ctx.stroke();
-                        }
-                    }
-                }
-                requestAnimationFrame(animate);
-            }
-            animate();
-        }
-
-        onAuthStateChanged(auth, async (user) => {
-            if (user) {
-                if(currentUser && user.uid!==currentUser.uid)resetAccess();
-                currentUser = user; 
-                document.getElementById('forcedAuthOverlay').style.display = 'none';
-                aggiornaUIAuthLoggato(user); 
-                await caricaCronologia(true); 
-                caricaNote();
-                caricaTask();
-            } else { 
-                currentUser = null;
-                resetAccess();
-                chatSessions=[];currentSessionId=null;ui("chatStream").replaceChildren();ui("historyList").replaceChildren();
-                document.getElementById('forcedAuthOverlay').style.display = 'flex';
-                aggiornaUIAuthSloggato(); 
-            }
-        });
-
-        window.loginConGoogle = () => { 
-            signInWithPopup(auth, provider).catch(err => console.error("Errore Autenticazione:", err)); 
-        };
-
-        window.logoutFirebase = () => {
-            resetAccess();
-            signOut(auth).then(() => {
-                document.getElementById('forcedAuthOverlay').style.display = 'flex';
-            }); 
-        };
-
-        function aggiornaUIAuthSloggato() {
-            document.getElementById('authCard').innerHTML = `<button class="btn-auth" onclick="window.loginConGoogle()">Accedi con Google</button>`;
-        }
-
-        function aggiornaUIAuthLoggato(user) {
-            document.getElementById('authCard').innerHTML = `
-                <span class="user-status">Account Attivo</span>
-                <div class="user-profile">
-                    <img src="${safe(user.photoURL || '')}" class="user-avatar">
-                    <div class="user-info">
-                        <span class="user-name">${safe(user.displayName || 'Utente')}</span>
-                        <span class="user-email">${safe(user.email || '')}</span>
-                    </div>
-                </div>
-                <button class="btn-logout" onclick="window.logoutFirebase()">Disconnetti</button>
-            `;
-        }
-
-        function salvaStato() {
-            if (currentUser) set(ref(db, 'users/' + currentUser.uid + '/chats'), chatSessions).catch(console.error);
-            disegnaListaCronologia();
-        }
-
-        async function caricaCronologia(isCloud) {
-            const owner=currentUser?.uid;
-            chatSessions = [];
-            try {
-                if (isCloud && currentUser) {
-                    const snapshot = await get(child(ref(db), `users/${currentUser.uid}/chats`));
-                    if(currentUser?.uid!==owner)return;
-                    if (snapshot.exists()) chatSessions = Object.values(snapshot.val()).filter(s=>s && typeof s.id==="string");
-                }
-            } catch (e) {}
-            
-            if(currentUser?.uid!==owner)return;
-            isDataLoaded = true;
-            chatSessions.forEach(s => { if (!Array.isArray(s.messages)) s.messages = Object.values(s.messages||{}); });
-            disegnaListaCronologia();
-            if(chatSessions.length > 0) window.selezionaSessione(chatSessions[0].id);
-            else window.creaNuovaSessione();
-        }
-
-        window.toggleSidebar = (e) => { if(e) e.stopPropagation(); document.getElementById('sidebar').classList.toggle('open'); }
-        window.toggleRightSidebar = (e) => { if(e) e.stopPropagation(); document.getElementById('rightSidebar').classList.toggle('open'); }
-        window.autoExpand = (f) => { f.style.height = 'inherit'; f.style.height = f.scrollHeight + 'px'; };
-
-        document.getElementById('cmdInput').addEventListener('keydown', (e) => { 
-            if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); window.inviaMessaggio(); }
-        });
-
-        function generateId() { return 'sess_' + Math.random().toString(36).substr(2, 9); }
-        function getTimestamp() { return new Date().toLocaleTimeString([], { hour: '2-digit', minute:'2-digit' }); }
-
-        function renderizzaMessaggio(testo, mittente, timestamp, modelLabel = "Orion",message = {}) {
-            const chatStream = document.getElementById('chatStream');
-            const wrap = document.createElement('div'); wrap.className = `msg-wrap msg-${mittente}`;
-            
-            let htmlContent = markdown(testo);
-            let innerHTML = `<div class="bubble">${htmlContent}</div>`;
-            if (mittente === 'ai') innerHTML = `<div class="msg-meta"><span>${safe(modelLabel)}</span> • ${safe(timestamp)}</div>` + innerHTML;
-            wrap.innerHTML = innerHTML; extras(wrap.querySelector(".bubble"),message); chatStream.appendChild(wrap);
-            
-            if (window.renderMathInElement) renderMathInElement(wrap, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });
-            chatStream.scrollTop = chatStream.scrollHeight;
-        }
-
-        window.creaNuovaSessione = () => {
-            window.switchToChat();
-            const newId = generateId();
-            chatSessions.unshift({ id: newId, title: 'Nuova Conversazione', date: new Date().toLocaleDateString(), messages: [] });
-            window.selezionaSessione(newId); salvaStato();
-        };
-
-        window.selezionaSessione = (id) => {
-            window.switchToChat();
-            currentSessionId = id; const chatStream = document.getElementById('chatStream'); chatStream.innerHTML = '';
-            const session = chatSessions.find(s => s.id === id);
-            
-            if(session && session.messages) session.messages.forEach(m => renderizzaMessaggio(m.text, m.sender, m.time, m.modelType,m));
-            if(session && session.messages.length === 0) {
-                const initMsg = "Come posso aiutarti? Scegli Mostro per codice e design, oppure attiva Confronto per una revisione a tre modelli.";
-                session.messages.push({ text: initMsg, sender: 'ai', time: getTimestamp(), modelType: 'Orion Core' });
-                renderizzaMessaggio(initMsg, 'ai', getTimestamp(), 'Orion Core'); salvaStato();
-            }
-            disegnaListaCronologia();
-        };
-
-        window.eliminaSessione = (id) => {
-            for(const m of chatSessions.find(s=>s.id===id)?.messages||[]){
-                if(files.has(m.media)){URL.revokeObjectURL(files.get(m.media));files.delete(m.media)}
-            }
-            chatSessions = chatSessions.filter(s => s.id !== id);
-            if (currentSessionId === id) {
-                if (chatSessions.length > 0) window.selezionaSessione(chatSessions[0].id);
-                else window.creaNuovaSessione();
-            } else {
-                salvaStato();
-            }
-        };
-
-        function disegnaListaCronologia() {
-            const historyList = document.getElementById('historyList'); historyList.innerHTML = '';
-            chatSessions.forEach(sess => {
-                const div = document.createElement('div'); div.className = `chat-item ${sess.id === currentSessionId ? 'active' : ''}`;
-                div.onclick = () => window.selezionaSessione(sess.id);
-                div.innerHTML = `
-                    <div class="chat-item-content">
-                        <div class="chat-item-title">${safe(sess.title)}</div>
-                        <div class="chat-item-date">${safe(sess.date)}</div>
-                    </div>
-                    <button class="chat-options-btn"  title="Elimina chat">
-                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-                    </button>
-                `;
-                div.querySelector("button").onclick=e=>{e.stopPropagation();window.eliminaSessione(sess.id)};historyList.appendChild(div);
-            });
-        }
-
-        window.switchToChat = () => {
-            currentView = 'chat';
-            document.getElementById('chatView').classList.add('view-active');
-            document.getElementById('forumView').classList.remove('view-active');
-        };
-
-        window.toggleForum = () => {
-            currentView = 'forum';
-            document.getElementById('forumView').classList.add('view-active');
-            document.getElementById('chatView').classList.remove('view-active');
-            caricaForumPosts();
-        };
-
-        function caricaForumPosts() {
-            const forumStream = document.getElementById('forumStream');
-            if (!forumStream) return;
-            const postsRef = ref(db, 'forum/posts');
-            onValue(postsRef, (snapshot) => {
-                forumStream.innerHTML = '';
-                if (snapshot.exists()) {
-                    const data = snapshot.val();
-                    Object.keys(data).reverse().forEach(key => {
-                        const post = data[key];
-                        const postDiv = document.createElement('div');
-                        postDiv.className = 'forum-post';
-                        postDiv.innerHTML = `
-                            <div style="font-size:12px; color:var(--accent-purple); font-weight:600; margin-bottom:6px;">${safe(post.author || 'Utente Orion')} • ${safe(post.date || '')}</div>
-                            <div style="font-size:14px; line-height:1.5;">${markdown(post.content || '')}</div>
-                        `;
-                        forumStream.appendChild(postDiv);
-                    });
-                } else {
-                    forumStream.innerHTML = '<div style="color:var(--text-dim); text-align:center; padding:20px;">Nessun post presente nel forum. Sii il primo a condividere un messaggio!</div>';
-                }
-            });
-        }
-
-        window.pubblicaPostForum = () => {
-            const input = document.getElementById('forumInput');
-            const txt = input ? input.value.trim() : '';
-            if (!txt || !currentUser) return;
-            const postsRef = ref(db, 'forum/posts');
-            push(postsRef, {
-                author: currentUser.displayName || 'Utente Orion',
-                content: txt,
-                date: getTimestamp()
-            });
-            input.value = '';
-        };
-
-        window.salvaNote = () => {
-            const notes = document.getElementById('quickNotes').value;
-            localStorage.setItem('orion_quick_notes', notes);
-            if (currentUser) {
-                set(ref(db, `users/${currentUser.uid}/notes`), notes).catch(console.error);
-            }
-        };
-
-        function caricaNote() {
-            const localNotes = localStorage.getItem('orion_quick_notes') || '';
-            document.getElementById('quickNotes').value = localNotes;
-            if (currentUser) {
-                get(child(ref(db), `users/${currentUser.uid}/notes`)).then((snapshot) => {
-                    if (snapshot.exists()) {
-                        document.getElementById('quickNotes').value = snapshot.val();
-                    }
-                }).catch(console.error);
-            }
-        }
-
-        window.aggiungiTask = (text = '', done = false) => {
-            const taskList = document.getElementById('taskList');
-            const li = document.createElement('li');
-            li.className = 'task-item';
-            li.innerHTML = `
-                <input type="checkbox" ${done ? 'checked' : ''} onchange="window.salvaTask()">
-                <input type="text" value="${safe(text)}" placeholder="Nuovo task..." oninput="window.salvaTask()">
-                <button style="background:none; border:none; color:var(--alert-red); cursor:pointer; font-size:16px;" onclick="this.parentElement.remove(); window.salvaTask();">&times;</button>
-            `;
-            taskList.appendChild(li);
-            window.salvaTask();
-        };
-
-        window.salvaTask = () => {
-            const items = document.querySelectorAll('#taskList .task-item');
-            const tasks = [];
-            items.forEach(item => {
-                const check = item.querySelector('input[type="checkbox"]').checked;
-                const text = item.querySelector('input[type="text"]').value;
-                if (text.trim() !== '') {
-                    tasks.push({ text, done: check });
-                }
-            });
-            localStorage.setItem('orion_tasks', JSON.stringify(tasks));
-            if (currentUser) {
-                set(ref(db, `users/${currentUser.uid}/tasks`), tasks).catch(console.error);
-            }
-        };
-
-        function caricaTask() {
-            const taskList = document.getElementById('taskList');
-            taskList.innerHTML = '';
-            const localTasks = JSON.parse(localStorage.getItem('orion_tasks') || '[]');
-            localTasks.forEach(t => window.aggiungiTask(t.text, t.done));
-            if (currentUser) {
-                get(child(ref(db), `users/${currentUser.uid}/tasks`)).then((snapshot) => {
-                    if (snapshot.exists()) {
-                        taskList.innerHTML = '';
-                        snapshot.val().forEach(t => window.aggiungiTask(t.text, t.done));
-                    }
-                }).catch(console.error);
-            }
-        }
-
-        window.cambiaLinguaManuale = (val) => {
-            currentLangCode = val;
-        };
-
-        window.chiudiMenuPopup = () => {
-            const popups = document.querySelectorAll('.chat-popup');
-            popups.forEach(p => p.classList.remove('show'));
-        };
-
-        const ui=id=>document.getElementById(id);
-        const files=new Map();
-        let pending=null;
-        const connection=ui("connection");
-        function resetAccess(){
-            pending?.abort();
-            disconnect();
-            for(const url of files.values())URL.revokeObjectURL(url);
-            files.clear();
-            ui("token").value="";
-            if(connection.open)connection.close();
-            describe();
-        }
-        const mode=()=>ui("mode").value;
-        const compare=()=>ui("debate").getAttribute("aria-pressed")==="true";
-        function describe(){
-            const key=ui("modelSelector").value,p=profiles[key];
-            const m=mode(),media=!!mediaModels[m];
-            ui("modelBadge").textContent=p.label;
-            ui("modelBadge").className="model-badge badge-"+key;
-            ui("modelSelector").disabled=media;
-            ui("provider").textContent=connected()?"Token HF":"Collega HF";
-            ui("debate").disabled=m!=="chat";
-            const info=media ? mediaModels[m].split("/")[1]+" · fal.ai · download nella scheda" :
-                m==="local"?"WebGPU · Qwen 3 1.7B · cronologia sincronizzata" :
-                p.model.split("/")[1]+(key==="mostro"?" · codice e design":"")+(compare()?" · 3 richieste":"");
-            if(!pending)ui("stage").textContent=info;
-            ui("cmdInput").placeholder=media?(m==="video"?"Descrivi la scena e il movimento…":"Descrivi l’immagine…"):"Scrivi a Orion…";
-            ui("btnSend").setAttribute("aria-label",media?"Genera":"Invia");
-        }
-        window.gestisciCambioModello=describe;
-        ui("mode").onchange=describe;
-        ui("debate").onclick=()=>{ui("debate").setAttribute("aria-pressed",String(!compare()));describe()};
-        ui("stop").onclick=()=>pending?.abort();
-        ui("provider").onclick=()=>{ui("disconnect").hidden=!connected();connection.showModal()};
-        connection.onclose=()=>{ui("token").value="";ui("notice").textContent=""};
-        ui("disconnect").onclick=()=>{disconnect();connection.close();describe()};
-        ui("linkToken").onclick=()=>{
-            try{connect(ui("token").value.trim());connection.close();describe()}
-            catch(e){ui("notice").textContent=e.message}
-        };
-        ui("local").onclick=()=>{ui("mode").value="local";connection.close();describe()};
-        describe();
-        function extras(box,m){
-            if(Array.isArray(m.discussion))for(const [i,item] of m.discussion.entries()){
-                const d=document.createElement("details"),s=document.createElement("summary"),body=document.createElement("div");
-                s.textContent=(i?"Revisione":"Proposta")+" · "+item.model;
-                body.innerHTML=markdown(item.text);d.append(s,body);box.append(d);
-            }
-            for(const pre of box.querySelectorAll("pre")){
-                const copy=document.createElement("button");copy.className="copyCode";copy.textContent="Copia codice";
-                copy.onclick=async()=>{try{await navigator.clipboard.writeText(pre.textContent);copy.textContent="Copiato"}catch{copy.textContent="Seleziona il codice"}};
-                pre.before(copy);
-            }
-            if(!m.media)return;
-            const url=files.get(m.media);
-            if(!url){box.append(" · Anteprima scaduta. I file restano disponibili solo nella scheda che li ha generati.");return}
-            const video=m.kind==="video",view=document.createElement(video?"video":"img"),link=document.createElement("a");
-            view.src=url;if(video)view.controls=true;else view.alt="Immagine generata da Orion";
-            link.href=url;link.download="orion-"+m.media+"."+m.ext;link.textContent=video?"Scarica video":"Scarica immagine";box.append(view,link);
-        }
-        let localConsent=false;
-        window.inviaMessaggio=async()=>{
-            const field=ui("cmdInput"),text=field.value.trim(),kind=mode(),key=ui("modelSelector").value;
-            const session=chatSessions.find(s=>s.id===currentSessionId),user=currentUser?.uid;
-            if(!text||pending||!user||!session)return;
-            if(/\b(?:hf_|gsk_)[a-zA-Z0-9_-]{18,}/.test(text)){
-                ui("stage").textContent="La richiesta sembra contenere una chiave. Rimuovila prima di inviare.";return;
-            }
-            if(kind!=="local"&&!connected()){ui("provider").click();return}
-            if(kind==="local"&&!localConsent){
-                localConsent=confirm("Qwen 3 richiede WebGPU e un download iniziale di circa 1,3 GB. La cronologia resta sincronizzata con Firebase. Continuare?");
-                if(!localConsent)return;
-            }
-            const media=!!mediaModels[kind],debate=kind==="chat"&&compare();
-            if(media&&!confirm("Generare con "+mediaModels[kind]+" su fal.ai? Può consumare crediti Hugging Face anche se interrompi. Scarica il file prima di chiudere la scheda."))return;
-            const label=media?mediaModels[kind].split("/")[1]:kind==="local"?"Orion Locale":"Orion "+profiles[key].label+(debate?" · Confronto":"");
-            const human={text,sender:"user",time:getTimestamp(),modelType:"User",mediaPrompt:media};
-            if(session.messages.length<=1)session.title=text.slice(0,55);
-            session.messages.push(human);renderizzaMessaggio(text,"user",human.time);salvaStato();
-            field.value="";field.style.height="auto";
-            pending=new AbortController();
-            const signal=AbortSignal.any([pending.signal,AbortSignal.timeout(media||kind==="local"?600000:debate?360000:150000)]);
-            const valid=()=>currentUser?.uid===user&&chatSessions.includes(session);
-            const visible=()=>valid()&&session.id===currentSessionId;
-            const progress=t=>{ui("stage").textContent=t};
-            ui("stop").hidden=false;
-            for(const id of ["btnSend","mode","modelSelector","provider","debate"])ui(id).disabled=true;
-            try{
-                const reply=await generate({key,history:session.messages.slice(),language:currentLangCode,mode:kind,debate,signal,progress});
-                if(!reply.text?.trim())throw Error("Risposta vuota.");
-                signal.throwIfAborted();
-                if(!valid())return;
-                const m={sender:"ai",text:reply.text,time:getTimestamp(),modelType:label};
-                if(reply.discussion)m.discussion=reply.discussion;
-                if(reply.blob){
-                    m.media=crypto.randomUUID();m.kind=kind;m.ext=reply.blob.type.split("/")[1].split(";")[0];
-                    files.set(m.media,URL.createObjectURL(reply.blob));
-                }
-                session.messages.push(m);salvaStato();
-                if(visible())renderizzaMessaggio(m.text,"ai",m.time,label,m);
-            }catch(e){
-                const reason=signal.aborted?(signal.reason.name==="TimeoutError"?"Tempo di attesa esaurito.":"Richiesta interrotta."):kind==="local"?"Verifica WebGPU, memoria e connessione per il modello locale.":e instanceof TypeError?"Connessione al provider non riuscita.":e.message;
-                if(valid()){human.failed=true;salvaStato()}
-                if(visible()){
-                    renderizzaMessaggio(reason,"ai",getTimestamp(),label);
-                    if(!field.value)field.value=text;
-                }
-            }finally{
-                pending=null;ui("stop").hidden=true;
-                for(const id of ["btnSend","mode","modelSelector","provider","debate"])ui(id).disabled=false;
-                describe();
-            }
-        };
-        window.toggleFullScreen = () => { 
-            if (!document.fullscreenElement) document.documentElement.requestFullscreen(); 
-            else if (document.exitFullscreen) document.exitFullscreen(); 
-        };
-
-        window.addEventListener('DOMContentLoaded', () => {
-            initNeuralCanvas();
-        });
-    </script>
-<script type="module" src="./portal.js?v=2"></script>
-</body>
+    <div id="toast" role="status" hidden></div>
+  </body>
 </html>

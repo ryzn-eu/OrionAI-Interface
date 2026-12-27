@@ -1,4 +1,4 @@
-import {profiles,mediaModels} from "../models.js";
+import {profiles,mediaModels} from "./models.js";
 import assert from "node:assert/strict";
 import {execFileSync} from "node:child_process";
 function catalog(url){return JSON.parse(execFileSync("curl",["-fsSL","--max-time","20",url],{maxBuffer:10e6}))}
