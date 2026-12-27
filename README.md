@@ -17,3 +17,11 @@ La chiave Groq precedentemente distribuita nel client deve essere revocata dal t
 ## Server
 
 Dopo la build avviare npm start su Node 24. Il server ascolta su 127.0.0.1, porta 8897. Configurare HOST e PORT per il proprio ambiente e usare HTTPS in produzione. Per attivare l’inferenza condivisa impostare HF_TOKEN nei segreti del servizio Node. Il server verifica il token Firebase. I limiti orari in memoria valgono per singola istanza e si azzerano al riavvio. Configurare anche limiti di spesa sul provider. GitHub Pages serve solo la versione statica con Firebase e token personale o WebGPU.
+
+## Magicants Studio
+
+Lo Studio genera app HTML autonome con CSS e JavaScript inline. L’anteprima è un iframe isolato, senza accesso allo storage di Orion. I progetti e l'ultima versione precedente sono locali al browser. Conservare una copia HTML. La pubblicazione rende pubblico il codice. Non inserire segreti. La generazione automatica con pubblicazione si attiva esplicitamente per la sessione del progetto.
+
+Il servizio Node espone /api/publish. In alternativa per GitHub Pages usare worker.mjs con Wrangler sulla zona Cloudflare orion-ai.it con proxy attivo e workers.dev abilitato sull’account. Le due route nel file wrangler.jsonc gestiscono solo pubblicazione e stato. In questo caso la generazione usa il token personale Hugging Face.
+
+Impostare sul server o nei segreti Worker CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN (Workers Scripts Edit solo per l’account dedicato), ORION_PUBLISH_UIDS (UID Firebase verificati separati da virgola), ORION_DEPLOY_SECRET (segreto casuale stabile di almeno 32 caratteri). Senza configurazione completa la pubblicazione è disabilitata. Non versionare segreti. Distribuire il Worker con wrangler deploy. Usare un account dedicato alle app generate e configurare limiti di spesa e rate limiting Cloudflare. Il limite aggiuntivo di 12 pubblicazioni orarie per UID è locale al processo o isolate. Ogni progetto occupa un Worker finché non viene ritirato. Cancellare lo storage locale o ruotare il segreto fa perdere il collegamento al Worker, che andrà gestito dalla dashboard.

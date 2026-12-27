@@ -1,8 +1,9 @@
+import { publisher } from "./publish.mjs";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { extname } from "node:path";
-import { firebaseConfig } from "./firebase-config.js";
+import {identify} from "./identity.mjs";
 import { generate, connect, profiles, mediaModels } from "./client.js";
 const host = process.env.HOST || "127.0.0.1",
   port = Number(process.env.PORT || 8897);
@@ -24,23 +25,6 @@ const types = {
   ".webp": "image/webp",
   ".svg": "image/svg+xml",
 };
-async function identify(token) {
-  requireValue(/^Bearer [\w.-]{60,8192}$/.test(token), 401);
-  const r = await fetch(
-    "https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=" +
-      firebaseConfig.apiKey,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ idToken: token.slice(7) }),
-      signal: AbortSignal.timeout(8000),
-    },
-  );
-  requireValue(r.ok, 401);
-  const user = (await r.json()).users?.[0];
-  requireValue(user?.emailVerified && !user.disabled && user.localId, 403);
-  return user.localId;
-}
 export function normalize(data) {
   requireValue(
     data &&
@@ -86,6 +70,7 @@ export function createApp({
   active = enabled,
   auth = identify,
   infer = generate,
+  publish = publisher(),
 } = {}) {
   return createServer(async (req, res) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
@@ -98,10 +83,14 @@ export function createApp({
     try {
       const path = new URL(req.url, "http://localhost").pathname;
       if (path === "/api/health")
-        return json(200, { service: "orion", inference: active });
-      if (path === "/api/generate") {
+        return json(200, {
+          service: "orion",
+          inference: active,
+          publishing: !!publish,
+        });
+      if (path === "/api/generate" || path === "/api/publish") {
         requireValue(req.method === "POST", 405);
-        requireValue(active, 503);
+        requireValue(path === "/api/publish" ? publish : active, 503);
         requireValue(
           req.headers["content-type"]?.split(";")[0] === "application/json",
           415,
@@ -114,6 +103,14 @@ export function createApp({
           requireValue(size <= 600000, 413);
           chunks.push(chunk);
         }
+        if (path === "/api/publish")
+          return json(
+            200,
+            await publish(
+              uid,
+              JSON.parse(Buffer.concat(chunks).toString()) ?? {},
+            ),
+          );
         const args = normalize(JSON.parse(Buffer.concat(chunks).toString()));
         const cost =
           args.mode === "video"

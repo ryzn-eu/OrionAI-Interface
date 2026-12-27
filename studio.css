@@ -846,3 +846,88 @@ dialog h2 {
 #toast {
   pointer-events: none;
 }
+.brand span {
+  color: #36bbff;
+  font-weight: 800;
+}
+.brand img {
+  filter: drop-shadow(0 0 8px #149eff55);
+}
+dialog:has(.atelier) {
+  width: min(1190px, 96vw);
+  max-height: 95dvh;
+}
+.atelier {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+  min-width: 0;
+  font-size: 14px;
+}
+.atelier :is(textarea, select) {
+  min-width: 0;
+  width: 100%;
+  padding: 12px;
+  background: #0b0c17;
+  border: 1px solid #ffffff24;
+  border-radius: 12px;
+  color: white;
+  font: inherit;
+}
+.atelier .stack {
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.atelier textarea {
+  min-height: 145px;
+  resize: vertical;
+}
+.atelier iframe,
+.atelier .stack:last-child textarea {
+  width: 100%;
+  height: 60dvh;
+  background: white;
+  border: 0;
+  border-radius: 14px;
+}
+.atelier .stack:last-child textarea {
+  background: #080913;
+  font: 14px/1.6 monospace;
+}
+.atelier iframe.narrow {
+  max-width: 390px;
+  margin: auto;
+}
+.atelier a {
+  color: #80ceff;
+}
+.atelier label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #c1c5db;
+}
+.atelier input[type="checkbox"] {
+  width: 17px;
+  flex: none;
+}
+.tabs {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+#panel .tabs button {
+  padding: 9px;
+}
+@media (max-width: 800px) {
+  .atelier {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  dialog:has(.atelier) {
+    padding: 14px;
+  }
+  .atelier textarea {
+    min-height: 80px;
+  }
+}

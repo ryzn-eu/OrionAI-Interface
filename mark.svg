@@ -1,1 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none"><defs><linearGradient id="a" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#98efff"/><stop offset=".58" stop-color="#9c87ff"/><stop offset="1" stop-color="#f8a6fd"/></linearGradient></defs><g stroke="url(#a)" stroke-width="3"><circle cx="32" cy="32" r="20"/><ellipse cx="32" cy="32" rx="33" ry="10" transform="rotate(-37 32 32)"/></g><path fill="white" d="M37 9Q38 18 47 19Q38 20 37 29Q36 20 27 19Q36 18 37 9"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 68" fill="none">
+<title>Orion AI</title>
+<defs>
+<linearGradient id="sky" x2="0.8" y2="1"><stop stop-color="#006bff"/><stop offset=".6" stop-color="#13aaff"/><stop offset="1" stop-color="#72e6ff"/></linearGradient>
+<linearGradient id="ice" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".65" stop-color="#e2f6ff"/><stop offset="1" stop-color="#7dc8fa"/></linearGradient>
+</defs>
+<path d="M12 43A30 30 0 1 1 68 43L62 40A23.5 23.5 0 1 0 18 40ZM18 54L25 51Q40 63 55 51L62 54Q40 75 18 54" fill="url(#sky)"/>
+<path d="M1 59C8 44 36 49 37 22Q40 18 43 22C44 49 72 44 79 59C64 51 48 54 40 38C32 54 16 51 1 59Z" fill="url(#ice)"/>
+</svg>

@@ -1,0 +1,11 @@
+{
+ "name":"orion-magicants-api",
+ "main":"worker.mjs",
+ "compatibility_date":"2025-09-01",
+ "compatibility_flags":["nodejs_compat"],
+ "workers_dev":false,
+ "routes":[
+ {"pattern":"orion-ai.it/api/health","zone_name":"orion-ai.it"},
+ {"pattern":"orion-ai.it/api/publish","zone_name":"orion-ai.it"}
+ ]
+}

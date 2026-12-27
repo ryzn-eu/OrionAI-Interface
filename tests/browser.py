@@ -4,6 +4,8 @@ calls=[]
 def stub(r):
  u=r.request.url
  if 'router.huggingface.co/v1/' in u:
+  if 'documento HTML completo' in r.request.post_data:
+   return r.fulfill(json={'choices':[{'message':{'content':'<html><body><button onclick="this.textContent=42">Test</button></body></html>'}}]})
   calls.append(r.request.post_data_json['model'])
   return r.fulfill(json={'choices':[{'message':{'content':'**Risposta** <img onerror=alert(1)>\n\n```js\nconst n=1;\n```'}}]})
  if 'huggingface.co/api/models/' in u:
@@ -31,6 +33,14 @@ with sync_playwright() as pw:
   p.click('#link')
   p.fill('#panel input[type=password]','hf_testfixtureonly')
   p.click('#panel .primary')
+  p.click('#prompts button:first-child')
+  p.click('.atelier .primary')
+  f=p.frame_locator('.atelier iframe')
+  f.get_by_text('Test').click(timeout=3000)
+  assert f.get_by_text('42').count()==1
+  assert p.locator('.atelier iframe').get_attribute('sandbox')=='allow-scripts'
+  assert p.evaluate("document.getElementById('modal').scrollWidth<=document.getElementById('modal').clientWidth+1")
+  p.click('#close')
   p.click('#debate')
   p.fill('#cmdInput','Progetta un timer')
   p.click('#btnSend')

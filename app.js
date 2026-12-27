@@ -95,7 +95,8 @@ createIcons({ icons });
 const form = $("cmdInput"),
   panel = $("panel"),
   modal = $("modal");
-let user = null,
+let publishing = false,
+  user = null,
   ready = false,
   state = { chats: [], tasks: [], notes: "" },
   current = null,
@@ -226,6 +227,7 @@ function fileView(container, asset) {
   container.append(e, a);
 }
 async function initialize(account) {
+  if (modal.open) close();
   job?.abort();
   disconnect();
   ready = false;
@@ -329,6 +331,7 @@ function suggestions() {
   for (const [icon, title, text, k, m] of templates.slice(offset, offset + 3)) {
     const b = button("", () => {
       choose(k, m);
+      if (title === "Crea un’app") return studio(text);
       form.value = text;
       form.focus();
       form.select();
@@ -1028,11 +1031,246 @@ async function send() {
 }
 newChat();
 db.observe(initialize);
-if (document.querySelector("meta[name=orion-api]"))
-  fetch("/api/health")
-    .then((r) => (r.ok ? r.json() : null))
-    .then((info) => {
-      server = !!info?.inference;
-      update();
-    })
-    .catch(() => {});
+fetch("/api/health")
+  .then((r) => (r.ok ? r.json() : null))
+  .then((info) => {
+    publishing = !!info?.publishing;
+    server = !!info?.inference;
+    update();
+  })
+  .catch(() => {});
+
+$("builder").onclick = () => studio();
+function studio(seed = "") {
+  choose("mostro");
+  const storage = "magicants.v1." + (user?.uid || "guest");
+  const projects = JSON.parse(localStorage.getItem(storage) || "[]");
+  let item;
+  const layout = node("div", null, "atelier"),
+    tools = node("div", null, "stack"),
+    stage = node("div", null, "stack");
+  const list = node("select"),
+    brief = node("textarea"),
+    editor = node("textarea"),
+    frame = node("iframe"),
+    status = node("p"),
+    link = node("a"),
+    tabs = node("div", null, "tabs");
+  list.ariaLabel = "Progetti locali";
+  brief.placeholder = "Descrivi l’app o chiedi una modifica…";
+  brief.maxLength = 4000;
+  editor.ariaLabel = "Codice HTML";
+  editor.spellcheck = false;
+  frame.title = "Anteprima isolata";
+  frame.setAttribute("sandbox", "allow-scripts");
+  frame.referrerPolicy = "no-referrer";
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  const auto = node("input"),
+    label = node("label", "Pubblica automaticamente dopo la generazione");
+  auto.type = "checkbox";
+  auto.disabled = !publishing || !user;
+  label.prepend(auto);
+  function save() {
+    if (!projects.includes(item)) projects.unshift(item);
+    try {
+      localStorage.setItem(storage, JSON.stringify(projects));
+    } catch {
+      status.textContent = "Spazio esaurito. Scarica subito il file.";
+    }
+    menu();
+  }
+  function menu() {
+    list.replaceChildren(
+      new Option("+ Nuovo progetto", ""),
+      ...projects.map((p) => new Option(p.name, p.id)),
+    );
+    list.value = item.id;
+    if (list.selectedIndex < 0) list.selectedIndex = 0;
+    link.textContent = "";
+    link.removeAttribute("href");
+    if (
+      /^https:\/\/magicants-[a-f0-9]+\.[a-z0-9-]+\.workers\.dev$/.test(item.url)
+    ) {
+      link.href = item.url;
+      link.textContent = item.url;
+    }
+    withdraw.hidden = !item.url;
+  }
+  function preview() {
+    editor.hidden = true;
+    frame.hidden = false;
+    frame.srcdoc =
+      `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; form-action 'none'; base-uri 'none'">` +
+      (editor.value ||
+        '<body style="background:#101325;color:white;text-align:center;padding:15vh 6%;font:16px system-ui"><div style="font-size:45px;color:#bf9bff">✦</div><h2>La tua app prende forma qui</h2>Descrivi il progetto oppure apri Codice e incolla il tuo HTML.');
+  }
+  function load(p) {
+    item = p || {
+      id: crypto.randomUUID(),
+      name: "App " + (projects.length + 1),
+      html: "",
+    };
+    auto.checked = false;
+    editor.value = item.html;
+    brief.value = "";
+    status.textContent = "";
+    menu();
+    preview();
+  }
+  list.onchange = () => load(projects.find((p) => p.id === list.value));
+  function change(html) {
+    item.before = item.html;
+    item.html = editor.value = html;
+    save();
+    preview();
+  }
+  function busy(value) {
+    for (const el of layout.querySelectorAll("button,select,textarea"))
+      el.disabled = value;
+  }
+  async function publish(remove = false) {
+    if (!publishing || !user)
+      throw Error(
+        publishing
+          ? "Accedi con Google per pubblicare."
+          : "Cloudflare non configurato sul server.",
+      );
+    if (!remove && !/<html[ >]/i.test(editor.value))
+      throw Error("Inserisci un documento HTML completo.");
+    status.textContent = remove
+      ? "Ritiro in corso…"
+      : "Pubblicazione su Cloudflare…";
+    const r = await fetch("/api/publish", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + (await db.bearer()),
+      },
+      body: JSON.stringify({ project: item.id, html: editor.value, remove }),
+    });
+    if (!r.ok)
+      throw Error(
+        r.status === 403
+          ? "Account non abilitato alla pubblicazione."
+          : "Errore di pubblicazione · " + r.status,
+      );
+    item.url = (await r.json()).url || "";
+    status.textContent = remove
+      ? "App ritirata."
+      : "App pubblicata. L’indirizzo può richiedere qualche minuto.";
+    save();
+  }
+  const run = (fn) => async () => {
+    busy(true);
+    try {
+      await fn();
+    } catch (e) {
+      status.textContent = e.message;
+    } finally {
+      busy(false);
+    }
+  };
+  const build = button(
+    "Genera con Magicants",
+    run(async () => {
+      if (!brief.value.trim()) throw Error("Descrivi prima cosa vuoi creare.");
+      if (!connected() && !(server && user)) {
+        sessionStorage.setItem(storage + ".brief", brief.value);
+        return connection();
+      }
+      const task = brief.value.trim();
+      const input = {
+        key: "mostro",
+        mode: "chat",
+        language,
+        debate: false,
+        signal: AbortSignal.timeout(360000),
+        progress: () => {},
+        history: [
+          {
+            sender: "user",
+            text:
+              "Restituisci solo un documento HTML completo da <!doctype html> a </html> con CSS e JS inline, responsive, interattivo, accessibile, senza dipendenze, rete o credenziali. Usa localStorage solo con fallback in memoria per sandbox. Mantieni il comportamento esistente salvo modifiche richieste. Richiesta: " +
+              task +
+              "\nHTML corrente:\n" +
+              editor.value,
+          },
+        ],
+      };
+      status.textContent = "Magicants sta scrivendo l’app…";
+      const answer = await (connected() ? generate(input) : remote(input));
+      const html = answer.text.match(
+        /(?:<!doctype html>\s*)?<html\b[\s\S]*<\/html>/i,
+      )?.[0];
+      if (!html)
+        throw Error("Documento incompleto. Prova a semplificare la richiesta.");
+      if (!item.html) item.name = task.slice(0, 42);
+      change(html);
+      brief.value = "";
+      sessionStorage.removeItem(storage + ".brief");
+      status.textContent =
+        "Anteprima pronta · progetto salvato in questo browser.";
+      if (auto.checked) await publish();
+    }),
+    WandSparkles,
+  );
+  build.className = "primary";
+  const withdraw = button(
+    "Ritira dal web",
+    run(async () => {
+      if (confirm("Ritirare questa app pubblica?")) await publish(true);
+    }),
+  );
+  editor.oninput = () => {
+    item.html = editor.value;
+    save();
+  };
+  tabs.append(
+    button("Anteprima", preview),
+    button("Codice", () => {
+      frame.hidden = true;
+      editor.hidden = false;
+    }),
+    button("Mobile", () => {
+      preview();
+      frame.classList.toggle("narrow");
+    }),
+    button("Versione precedente", () => {
+      if (item.before != null) change(item.before);
+    }),
+    button(
+      "HTML",
+      () => {
+        const a = node("a");
+        a.href = URL.createObjectURL(
+          new Blob([editor.value], { type: "text/html" }),
+        );
+        a.download = "index.html";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      },
+      Download,
+    ),
+  );
+  tools.append(
+    node("b", "Progetti su questo dispositivo"),
+    list,
+    brief,
+    build,
+    label,
+    button(
+      "Pubblica su Cloudflare",
+      run(() => publish()),
+      ArrowUpRight,
+    ),
+    withdraw,
+    link,
+    status,
+  );
+  stage.append(tabs, frame, editor);
+  layout.append(tools, stage);
+  show("Magicants Studio", layout);
+  load(seed ? null : projects[0]);
+  brief.value = seed || sessionStorage.getItem(storage + ".brief") || "";
+}
