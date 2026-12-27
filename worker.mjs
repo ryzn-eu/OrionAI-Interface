@@ -114,7 +114,7 @@ async function generate(data, env, signal) {
     }),
   );
 }
-export default {
+const router = {
   async fetch(req, env) {
     const url = new URL(req.url),
       path = url.pathname;
@@ -133,7 +133,11 @@ export default {
       });
     if (!["/api/generate", "/api/publish"].includes(path)) return reply(404);
     if (req.method !== "POST") return reply(405);
-    if (req.headers.get("origin") && req.headers.get("origin") !== url.origin)
+    if (
+      req.headers.get("origin") &&
+      req.headers.get("origin") !== url.origin &&
+      req.headers.get("origin") !== site
+    )
       return reply(403);
     if (req.headers.get("content-type") !== "application/json")
       return reply(415);
@@ -183,5 +187,29 @@ export default {
             : 502,
       );
     }
+  },
+};
+
+const site = "https://orion-ai.it";
+export default {
+  async fetch(req, env) {
+    if (
+      !new URL(req.url).pathname.startsWith("/api/") ||
+      req.headers.get("origin") !== site
+    )
+      return router.fetch(req, env);
+    const upstream =
+      req.method === "OPTIONS"
+        ? new Response(null, { status: 204 })
+        : await router.fetch(req, env);
+    const res = new Response(upstream.body, upstream);
+    res.headers.set("Access-Control-Allow-Origin", site);
+    res.headers.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    res.headers.set(
+      "Access-Control-Allow-Headers",
+      "Content-Type, Authorization",
+    );
+    res.headers.append("Vary", "Origin");
+    return res;
   },
 };

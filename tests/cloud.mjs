@@ -14,7 +14,8 @@ test("Pubblicazione isolata, aggiornamento e ritiro", async () => {
       },
     },
   });
-  const url = "https://orionai-interface.example.workers.dev/alfa/test/" + "a".repeat(32);
+  const url =
+    "https://orionai-interface.example.workers.dev/alfa/test/" + "a".repeat(32);
   const call = (method, body, path = url) =>
     obj.fetch(new Request(path, { method, body }));
   assert.equal((await (await call("PUT", "<html>1")).json()).url, url);
@@ -59,4 +60,22 @@ test("Chat senza chiave personale e fallback", async () => {
   });
   assert.deepEqual(await res.json(), { text: "ok" });
   assert.equal(calls, 2);
+});
+test("CORS Orion e isolamento origini", async () => {
+  const call = (origin, method) =>
+    worker.fetch(
+      new Request(
+        "https://orionai-interface.dev-ryzn.workers.dev/api/publish",
+        { method, headers: { origin } },
+      ),
+      {},
+    );
+  const site = "https://orion-ai.it";
+  const r = await call(site, "OPTIONS");
+  assert.equal(r.status, 204);
+  assert.equal(r.headers.get("Access-Control-Allow-Origin"), site);
+  assert.equal((await call(site, "POST")).status, 415);
+  const bad = await call("https://example.org", "POST");
+  assert.equal(bad.status, 403);
+  assert.equal(bad.headers.get("Access-Control-Allow-Origin"), null);
 });
