@@ -86,3 +86,4 @@ button:hover {
     display: none;
   }
 }
+:host{position:relative;inset:auto;justify-items:center;margin-top:5px}

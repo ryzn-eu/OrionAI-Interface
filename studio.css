@@ -1,0 +1,30 @@
+#studio,#workbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;margin:6px 0 10px}
+#studio button,#studio select,#stop,#connection button,.copyCode{font:600 13px Inter,sans-serif;cursor:pointer;background:#172038;color:#f5f8ff;border:1px solid #ffffff30;border-radius:12px;padding:9px 13px}
+#studio button:hover,#connection button:hover,.copyCode:hover{background:#32446c}
+#studio button[aria-pressed=true],#connection #linkToken{background:#3051c8}
+#studio button:disabled{opacity:.5;cursor:default}
+#workbar{color:#bcc8f4;line-height:1.45;justify-content:space-between}
+#stop{background:#66223b}#connection{margin:auto;max-width:min(440px,93vw);padding:24px;color:#fff;background:#12182b;border:1px solid #52668e;border-radius:23px}
+#connection::backdrop{background:#040615b0;backdrop-filter:blur(7px)}
+#connection p{font-size:14px;line-height:1.6;margin:14px 0;color:#d0d5eb}
+#connection input{width:100%;margin:12px 0;background:#090e1f;border:1px solid #8291b5;border-radius:8px;color:white;padding:12px;font-size:16px}
+#connection a,.bubble a{color:#90caff}
+#connection output{display:block;color:#ffbcad;margin:10px 0}
+#connection .dialogClose{float:right}
+#connection button{margin:4px 3px}
+#studio #provider{margin-left:auto}
+.badge-mostro{color:#ffdc91;background:#ffb13021}
+.bubble{overflow-wrap:anywhere;overflow:auto}
+.bubble pre{white-space:pre;overflow:auto;max-width:100%;padding:14px;background:#070b15;border-radius:12px;margin:10px 0}
+.bubble details{border-top:1px solid #ffffff26;padding-top:12px;margin-top:12px}
+.bubble summary{cursor:pointer;color:#aecaff;font-weight:600}
+.bubble img,.bubble video{display:block;max-width:100%;max-height:55vh;border-radius:12px;margin:10px 0}
+.msg-wrap,.input-console{flex-shrink:0}
+.chat-stream{min-height:0}
+@media(max-width:680px){#studio{gap:5px}#studio button,#studio select{font-size:12px;padding:9px 6px}#modelBadge{display:none}.header-left,.header-right{gap:4px}.msg-ai .bubble{max-width:98%}.input-console{padding:6px 3% max(8px,env(safe-area-inset-bottom))}#workbar{font-size:11px;margin:4px 0}.ios-select{max-width:160px}}
+html,body,.app-layout{overflow:clip!important}
+.app-layout{min-width:0}
+#sidebar{overflow-y:auto}
+#sidebar .history-panel{min-height:180px}
+#connection::backdrop{backdrop-filter:blur(8px)}
+@media(max-width:1140px){body .main-header{padding:10px 8px}body .main-area{width:100%}body .header-left,body .header-right{gap:4px}body .main-header .ios-select{padding-left:8px;font-size:13px}}

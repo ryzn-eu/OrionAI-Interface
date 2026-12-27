@@ -8,14 +8,14 @@ const services={
 }
 const host=document.createElement('div')
 host.setAttribute('translate','no')
-document.body.append(host)
+document.getElementById('sidebar').append(host)
 const root=host.attachShadow({mode:'open'})
 root.innerHTML=`<style>
 :host{font:15px/1.45 system-ui;color:#122744;text-align:left;letter-spacing:normal}
 *{box-sizing:border-box}button,a,input,select,textarea{font:inherit}
 button,a{cursor:pointer;border:none;border-radius:12px;padding:10px 14px;background:#114f61;color:white;text-decoration:none}
 button:disabled{opacity:.55}button:hover,a:hover{filter:brightness(1.15)}
-.bar{position:fixed;z-index:110;bottom:calc(10px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;align-items:center;background:#082237;color:white;padding:5px;border:1px solid #fff3;border-radius:18px;box-shadow:0 6px 25px #001c3740;width:max-content;max-width:96vw}
+.bar{margin:8px auto;display:flex;align-items:center;background:#082237;color:white;padding:5px;border:1px solid #fff3;border-radius:18px;box-shadow:0 6px 25px #001c3740;width:max-content;max-width:95%}
 .bar a{background:transparent;padding:4px 10px;font-size:13px;line-height:1.25}
 .bar b{color:#8cf0d9;display:block}.bar button{padding:9px;background:transparent;font-size:18px}
 dialog{background:white;color:#112943;border:none;border-radius:22px;width:min(460px,94vw);padding:24px;max-height:86dvh;box-shadow:0 22px 90px #00132955}

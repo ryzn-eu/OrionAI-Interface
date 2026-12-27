@@ -73,7 +73,7 @@
   const root = host.attachShadow({ mode: "open" });
   const css = document.createElement("link");
   css.rel = "stylesheet";
-  css.href = new URL("horizon-holidays.css", base).href;
+  css.href = new URL("horizon-holidays.css?v=2", base).href;
   const link = document.createElement("a");
   link.href = "https://sb-horizon.eu/santatracker/";
   link.target = "_blank";
@@ -93,7 +93,7 @@
   const dock = document.createElement("div");
   dock.append(link, hide);
   root.append(css, note, dock);
-  document.body.append(host);
+  document.getElementById('sidebar').append(host);
   let prev = "",
     dismissed = new Set();
   function refresh() {
