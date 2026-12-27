@@ -9,9 +9,9 @@
     <meta name="theme-color" content="#0a0b14" />
     <title>Orion AI · Horizon</title>
     <link rel="icon" href="orion.png" />
-    <link rel="stylesheet" href="studio.css?v=8" />
+    <link rel="stylesheet" href="studio.css?v=9" />
     <link rel="preload" href="aurora.webp" as="image" />
-    <script type="module" src="dist/orion.js?v=8"></script>
+    <script type="module" src="dist/orion.js?v=9"></script>
   </head>
   <body>
     <div id="shade"></div>
@@ -26,6 +26,7 @@
         <i data-lucide="square-pen"></i>Nuova chat <kbd>⌘ K</kbd>
       </button>
       <nav>
+        <button id="codex"><i data-lucide="code-xml"></i>CodexK</button>
         <button id="builder"><i data-lucide="square-pen"></i>Magicants Studio</button>
         <button data-panel="search">
           <i data-lucide="search"></i>Cerca nelle chat
@@ -45,6 +46,8 @@
         <div id="history"></div>
       </div>
       <div id="bottom">
+        <button id="plugins"><i data-lucide="blocks"></i>Plugin</button>
+        <button id="prices"><i data-lucide="layers"></i>Piani e crediti</button>
         <button data-panel="settings">
           <i data-lucide="settings-2"></i>Impostazioni
         </button>
@@ -65,6 +68,7 @@
           ><i data-lucide="chevron-down"></i>
         </button>
         <div class="right">
+          <button id="trial" title="Piani e crediti"><i data-lucide="sparkles"></i><span id="tier">Piani</span></button>
           <button id="share" aria-label="Esporta chat" title="Esporta chat">
             <i data-lucide="download"></i>
           </button>

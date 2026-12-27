@@ -1,6 +1,9 @@
+import { install } from "./workspace.js";
 import { context, conversation } from "./models.js";
 import {
   createIcons,
+  Blocks,
+  Sparkles,
   createElement,
   PanelLeft,
   SquarePen,
@@ -64,6 +67,10 @@ const button = (text, action, symbol, title) => {
   return b;
 };
 const icons = {
+  CodeXml,
+  Blocks,
+  Sparkles,
+  Layers,
   PanelLeft,
   SquarePen,
   Search,
@@ -223,6 +230,7 @@ async function initialize(account) {
   job?.abort();
   ready = false;
   user = account;
+  tools.reset();
   current = null;
   attachment = null;
   form.value = "";
@@ -1032,6 +1040,7 @@ async function send() {
   } finally {
     activity = null;
     job = null;
+    tools.refresh().catch(() => {});
     update();
     if (state.chats.includes(chat)) {
       commit("chats", chat);
@@ -1039,6 +1048,15 @@ async function send() {
     }
   }
 }
+const tools = install({
+  $,
+  db,
+  getUser: () => user,
+  show,
+  close,
+  account,
+  apiOrigin,
+});
 newChat();
 db.observe(initialize);
 fetch(apiOrigin + "/api/health")

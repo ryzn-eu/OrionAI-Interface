@@ -101,3 +101,6 @@ export async function media(action, key, value) {
     db.close();
   }
 }
+export async function codexDraft(uid) {
+  return (await get(path(uid, "codexDraft"))).val();
+}

@@ -27,8 +27,8 @@ export function htmlOnly(text) {
     )?.[0] || ""
   );
 }
-export const sandboxPolicy =
-  "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'";
+import { sandboxPolicy } from "./sandbox.js";
+import { ledger, accountName } from "./ledger.mjs";
 async function launch(binding, keep = 30000) {
   if (!binding) throw fail(503, "Browser Cloudflare non collegato.");
   return sleepBound(puppeteer.launch(binding, { keep_alive: keep }), 18000);
@@ -192,6 +192,15 @@ export async function remoteAction(d, env, account) {
   if (["linux", "nativeAndroid", "nativeIOS"].includes(d.device))
     return nativeAction(d, env, account.user);
   if (!Object.hasOwn(layouts, d.device)) throw fail(400, "Profilo non valido.");
+  const handle = d.action === "open" ? crypto.randomUUID() : d.ticket;
+  if (typeof handle !== "string" || !/^[a-f0-9-]{36}$/.test(handle))
+    throw fail(410, "Sessione scaduta.");
+  const sessionStore = ledger(
+    env,
+    await accountName(
+      "browser:" + (account.user?.uid || "guest") + ":" + handle,
+    ),
+  );
   let browser,
     save = false;
   try {
@@ -201,8 +210,8 @@ export async function remoteAction(d, env, account) {
         throw fail(400, "Apri prima un progetto.");
       browser = await launch(env.BROWSER, 90000);
       ({ page } = await sleepBound(loadPage(browser, d.html, d.device)));
-      ticket = crypto.randomUUID();
-      await account.send({
+      ticket = handle;
+      await sessionStore({
         action: "session",
         session: {
           id: browser.sessionId(),
@@ -212,7 +221,7 @@ export async function remoteAction(d, env, account) {
         },
       });
     } else {
-      const s = await account.send({ action: "session" });
+      const s = await sessionStore({ action: "session" });
       if (
         !s.id ||
         s.until < Date.now() ||
@@ -222,7 +231,7 @@ export async function remoteAction(d, env, account) {
         throw fail(410, "Sessione scaduta. Riapri il browser remoto.");
       browser = await sleepBound(puppeteer.connect(env.BROWSER, s.id));
       if (d.action === "close") {
-        await account.send({ action: "session", session: null });
+        await sessionStore({ action: "session", session: null });
         return { closed: true };
       }
       page = (await browser.pages()).find(
@@ -230,7 +239,7 @@ export async function remoteAction(d, env, account) {
       );
       if (!page) throw fail(410, "Sessione terminata.");
       ticket = s.ticket;
-      await account.send({
+      await sessionStore({
         action: "session",
         session: { ...s, until: Date.now() + 90000 },
       });
