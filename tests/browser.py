@@ -8,8 +8,8 @@ def stub(r):
  if u.endswith('/api/generate'):
   d=r.request.post_data_json
   if d['mode']!='chat':return r.fulfill(content_type='image/png' if d['mode']=='image' else 'video/mp4',body=b'fixture')
-  if 'documento HTML completo' in r.request.post_data:
-   return r.fulfill(json={'text':'<html><body><button onclick="this.textContent=42">Test</button></body></html>'})
+  if d.get('dev'):
+   return r.fulfill(json={'text':'```tsx\nfunction App(){const [v,setV]=useCloudState("Test");return <button onClick={()=>setV("42")}>{v}</button>}\n```'})
   return r.fulfill(json={'text':'**Risposta** <img onerror=alert(1)>','discussion':[{'model':'test','text':'ok'}]*2})
  if u.startswith(base):return r.continue_()
  return r.abort()
@@ -34,16 +34,21 @@ with sync_playwright() as pw:
   assert not p.locator('#link,input[type=password]').count()
   assert p.locator('.brand img').evaluate('e=>e.naturalWidth>0')
   p.click('#prompts button:first-child')
-  p.click('.atelier .primary')
-  f=p.frame_locator('.atelier iframe')
+  assert p.locator('#devBadge').is_visible()
+  assert not p.locator('#modal').is_visible()
+  p.fill('#cmdInput','App di test')
+  p.click('#btnSend')
+  p.click('.devBar button:first-child')
+  f=p.frame_locator('.devProject iframe')
   test=f.get_by_role('button',name='Test',exact=True)
   test.wait_for(state='visible')
   test.evaluate('e => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))')
   test.click(timeout=3000)
   f.get_by_text('42').wait_for(state='visible')
-  assert p.locator('.atelier iframe').get_attribute('sandbox')=='allow-scripts'
-  assert p.evaluate("document.getElementById('modal').scrollWidth<=document.getElementById('modal').clientWidth+1")
-  p.click('#close')
+  assert p.locator('.devProject iframe').get_attribute('sandbox')=='allow-scripts'
+  assert p.evaluate("document.body.scrollWidth<=innerWidth+1")
+  p.evaluate("document.getElementById('fresh').click()")
+  assert p.locator('#devBadge').is_hidden()
   p.click('#debate')
   p.fill('#cmdInput','Progetta un timer')
   p.click('#btnSend')
