@@ -105,8 +105,8 @@ let key = Object.hasOwn(profiles, pref("key", "")) ? pref("key") : "fast",
   server = false;
 const modes = {
   chat: ["Chat", MessageCircle, "testo e codice"],
-  image: ["Immagine", Image, "FLUX.1 Schnell"],
-  video: ["Video", Video, "Wan 2.2"],
+  image: ["Immagine", Image, "Crea immagini da una descrizione"],
+  video: ["Video", Video, "Crea video da una descrizione"],
 };
 const styles = {
   fast: [Zap, "#63ddfe", "Risposte rapide"],
@@ -253,7 +253,7 @@ function update() {
   $("mark").replaceChildren(createElement(styles[key][0]));
   $("mark").style.color = styles[key][1];
   $("modelName").textContent =
-    mediaModels[mode]?.split("/")[1] || profiles[key].label;
+    mediaModels[mode] ? modes[mode][0] : profiles[key].label;
   $("mode").replaceChildren(
     createElement(modes[mode][1]),
     node("span", modes[mode][0]),
@@ -333,20 +333,26 @@ function option(label, desc, symbol, action) {
   b.append(info);
   return b;
 }
+const descriptions = {
+  fast: "Risponde in poche parole alle domande di tutti i giorni.",
+  smart: "Scrive, rivede e riassume testi e documenti.",
+  advance: "Analizza problemi complessi e confronta le soluzioni.",
+  mostro: "Crea app web, progetta interfacce e corregge il codice.",
+};
 function models() {
   show(
     "Modelli Orion",
     ...Object.entries(profiles).map(([k, p]) =>
       option(
         p.label,
-        styles[k][2] + " · " + p.model.split("/").at(-1),
+        descriptions[k],
         styles[k][0],
         () => choose(k),
       ),
     ),
     node(
       "p",
-      "Confronto usa tre modelli per proposta, revisione e sintesi. Consuma tre richieste.",
+      "Confronto prepara una proposta, la rivede e sintetizza la risposta in tre richieste.",
     ),
   );
 }
@@ -721,7 +727,7 @@ function render() {
           content = node("div");
         content.innerHTML = markdown(d.text);
         details.append(
-          node("summary", (i ? "Revisione" : "Proposta") + " · " + d.model),
+          node("summary", i ? "Revisione" : "Proposta"),
           content,
         );
         row.append(details);
@@ -789,11 +795,17 @@ form.onkeydown = (e) => {
   }
 };
 $("btnSend").onclick = () => (job ? job.abort() : send());
+const apiOrigin =
+  location.hostname === "orion-ai.it"
+    ? "https://orionai-interface.dev-ryzn.workers.dev"
+    : location.origin;
 async function remote(input) {
-  const response = await fetch("/api/generate", {
+  const response = await fetch(apiOrigin + "/api/generate", {
     method: "POST",
     headers: {
-      ...(user ? { Authorization: "Bearer " + (await db.bearer()) } : {}),
+      ...(user && input.mode === "video"
+        ? { Authorization: "Bearer " + (await db.bearer()) }
+        : {}),
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
@@ -930,7 +942,7 @@ async function send() {
 }
 newChat();
 db.observe(initialize);
-fetch("/api/health")
+fetch(apiOrigin + "/api/health")
   .then((r) => (r.ok ? r.json() : null))
   .then((info) => {
     publishing = !!info?.publishing;
@@ -990,9 +1002,9 @@ function studio(seed = "") {
     link.removeAttribute("href");
     if (
       typeof item.url === "string" &&
-      item.url.startsWith(location.origin + "/") &&
+      item.url.startsWith(apiOrigin + "/") &&
       /^\/[a-z0-9-]+\/[a-z0-9-]+\/[a-f0-9]{32}$/.test(
-        item.url.slice(location.origin.length),
+        item.url.slice(apiOrigin.length),
       )
     ) {
       link.href = item.url;
@@ -1044,7 +1056,7 @@ function studio(seed = "") {
     status.textContent = remove
       ? "Ritiro in corso…"
       : "Pubblicazione su Cloudflare…";
-    const r = await fetch("/api/publish", {
+    const r = await fetch(apiOrigin + "/api/publish", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

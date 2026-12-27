@@ -1,6 +1,7 @@
 import { cpSync, mkdirSync } from "node:fs";
 mkdirSync("public", { recursive: true });
 for (const file of [
+  "dist",
   "studio.css",
   "aurora.webp",
   "orion.png",
@@ -12,4 +13,4 @@ for (const file of [
   "horizon-holidays.css",
 ])
   cpSync(file, "public/" + file, { recursive: true });
-cpSync("worker-index.html", "public/index.html");
+cpSync("index.html", "public/index.html");

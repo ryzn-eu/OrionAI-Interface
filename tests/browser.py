@@ -22,6 +22,12 @@ with sync_playwright() as pw:
   p.goto(base)
   p.wait_for_timeout(500)
   assert p.locator('#cards button').count()==4
+  p.click('#pick')
+  menu=p.locator('#panel').inner_text()
+  assert all('Orion '+name in menu for name in ['Flash','Advance','Pime','Magicants'])
+  assert not any(name in menu.lower() for name in ['deepseek','qwen','kimi','llama','glm','@cf/'])
+  assert 'Crea app web' in menu
+  p.click('#close')
   p.click('[data-key=mostro]')
   assert not p.locator('#link,input[type=password]').count()
   assert p.locator('.brand img').evaluate('e=>e.naturalWidth>0')
@@ -29,7 +35,7 @@ with sync_playwright() as pw:
   p.click('.atelier .primary')
   f=p.frame_locator('.atelier iframe')
   f.get_by_text('Test').click(timeout=3000)
-  assert f.get_by_text('42').count()==1
+  f.get_by_text('42').wait_for(state='visible')
   assert p.locator('.atelier iframe').get_attribute('sandbox')=='allow-scripts'
   assert p.evaluate("document.getElementById('modal').scrollWidth<=document.getElementById('modal').clientWidth+1")
   p.click('#close')
