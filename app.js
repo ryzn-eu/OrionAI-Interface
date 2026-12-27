@@ -22,6 +22,7 @@ import {
   ArrowUp,
   X,
   Zap,
+  Infinity as InfinityIcon,
   Orbit,
   Layers,
   WandSparkles,
@@ -109,6 +110,7 @@ const modes = {
   video: ["Video", Video, "Crea video da una descrizione"],
 };
 const styles = {
+  infinity: [InfinityIcon, "#f1bc72", "Verifica in tre fasi"],
   fast: [Zap, "#63ddfe", "Risposte rapide"],
   smart: [Layers, "#8ba2ff", "Testi e documenti"],
   advance: [Orbit, "#cd91ff", "Analisi approfondite"],
@@ -260,8 +262,11 @@ function update() {
     node("span", modes[mode][0]),
     createElement(ChevronDown),
   );
-  $("debate").disabled = mode !== "chat";
-  $("debate").setAttribute("aria-pressed", String(debate && mode === "chat"));
+  $("debate").disabled = mode !== "chat" || key === "infinity";
+  $("debate").setAttribute(
+    "aria-pressed",
+    String((debate || key === "infinity") && mode === "chat"),
+  );
   $("attach").hidden = !!mediaModels[mode];
   $("attachment").hidden = !attachment;
   if (attachment)
@@ -334,6 +339,8 @@ function option(label, desc, symbol, action) {
   return b;
 }
 const descriptions = {
+  infinity:
+    "Esamina il problema, verifica la soluzione e prepara una sintesi motivata.",
   fast: "Risponde in poche parole alle domande di tutti i giorni.",
   smart: "Scrive, rivede e riassume testi e documenti.",
   advance: "Analizza problemi complessi e confronta le soluzioni.",
@@ -816,9 +823,7 @@ async function remote(input) {
   const response = await fetch(apiOrigin + "/api/generate", {
     method: "POST",
     headers: {
-      ...(user && input.mode === "video"
-        ? { Authorization: "Bearer " + (await db.bearer()) }
-        : {}),
+      ...(user ? { Authorization: "Bearer " + (await db.bearer()) } : {}),
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
@@ -851,12 +856,21 @@ async function remote(input) {
       for (const line of lines) {
         if (!line) continue;
         const event = JSON.parse(line);
+        if (event.error) throw Error(event.error);
         if (event.stage) input.progress(event.stage);
         if (event.result) result = event.result;
       }
     }
     if (!result) throw Error("Confronto interrotto. Riprova.");
     return result;
+  }
+  if (!response.ok && [429, 403, 503].includes(response.status)) {
+    const message = (await response.json().catch(() => ({}))).error;
+    throw Error(
+      message && message !== "Richiesta non completata"
+        ? message
+        : "Limite del servizio raggiunto. Riprova tra un minuto.",
+    );
   }
   if (response.status === 401)
     throw Error("Accedi a Orion per usare questa funzione.");
@@ -930,6 +944,9 @@ async function send() {
     AbortSignal.timeout(media ? 600000 : 360000),
   ]);
   const stages = {
+    Analisi: ["Analizzo obiettivi e vincoli…", "Analisi completata"],
+    Verifica: ["Verifico ipotesi e passaggi…", "Verifica completata"],
+    Sintesi: ["Preparo la sintesi…", "Sintesi completata"],
     "1/3 · Proposta": ["Preparo una prima proposta…", "Proposta preparata"],
     "2/3 · Revisione": ["Controllo la proposta…", "Revisione completata"],
     "3/3 · Sintesi": [

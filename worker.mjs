@@ -1,3 +1,6 @@
+import { accountRequest, fulfill, permit, resolveAccount } from "./billing.mjs";
+import { buildProject, remoteAction } from "./codexk.mjs";
+export { AccountLedger } from "./ledger.mjs";
 import { identify } from "./identity.mjs";
 import { profiles, converse, mediaModels } from "./models.js";
 import { textToVideo } from "@huggingface/inference";
@@ -56,7 +59,8 @@ async function generate(data, env, signal, progress = () => {}) {
   )
     return reply(400);
   const prompt = history.at(-1).text;
-  if (mode !== "chat" && prompt.length > 2400) return reply(413);
+  if (mode !== "chat" && mode !== "codex" && prompt.length > 2400)
+    return reply(413);
   if (mode === "video") {
     if (!env.HF_TOKEN) return reply(503);
     const blob = await textToVideo(
@@ -91,6 +95,8 @@ async function generate(data, env, signal, progress = () => {}) {
     }
     throw Error("AI unavailable");
   };
+  if (mode === "codex")
+    return reply(200, await buildProject(data, env, call, signal, progress));
   if (mode === "image") {
     const feedback =
       /^(?:ma )?(?:cosa |che )?(?:cazzo )?(?:c.?entra|centra|non (?:ci )?siamo|non hai capito|lascia (?:stare|perdere)|basta|stop|grazie|non generare)(?:[.!? ]*)$/i;
@@ -167,7 +173,19 @@ const router = {
         inference: !!env.AI,
         video: !!env.HF_TOKEN,
       });
-    if (!["/api/generate", "/api/publish"].includes(path)) return reply(404);
+    if (
+      ![
+        "/api/generate",
+        "/api/publish",
+        "/api/usage",
+        "/api/aura",
+        "/api/checkout",
+        "/api/fulfill",
+        "/api/codex",
+        "/api/desktop",
+      ].includes(path)
+    )
+      return reply(404);
     if (req.method !== "POST") return reply(405);
     if (
       req.headers.get("origin") &&
@@ -181,7 +199,11 @@ const router = {
     if (!size || size > 600000) return reply(413);
     if (
       !(
-        await env.LIMIT.limit({
+        await (
+          path === "/api/usage" || path === "/api/desktop"
+            ? env.INTERACTIVE
+            : env.LIMIT
+        ).limit({
           key: req.headers.get("cf-connecting-ip") || "guest",
         })
       ).success
@@ -189,45 +211,106 @@ const router = {
       return reply(429);
     try {
       const data = await req.json();
-      if (!data) return reply(400);
-      if (
-        path === "/api/generate" &&
-        data.mode === "chat" &&
-        data.debate === true &&
-        data.activity === true
-      ) {
-        const encoder = new TextEncoder();
-        return new Response(
-          new ReadableStream({
-            async start(controller) {
-              const emit = (obj) =>
-                controller.enqueue(encoder.encode(JSON.stringify(obj) + "\n"));
-              try {
-                const result = await generate(data, env, req.signal, (stage) =>
-                  emit({ stage }),
-                );
-                if (result.ok) emit({ result: await result.json() });
-                else emit({ error: true });
-              } catch {
-                if (!req.signal.aborted) emit({ error: true });
-              } finally {
-                if (!req.signal.aborted) controller.close();
-              }
-            },
-          }),
-          {
-            headers: {
-              "Content-Type": "application/x-ndjson",
-              "Cache-Control": "no-store, no-transform",
-            },
-          },
+      if (!data || typeof data !== "object" || Array.isArray(data))
+        return reply(400);
+      if (path === "/api/fulfill")
+        return reply(200, await fulfill(req, data, env));
+      if (["/api/usage", "/api/aura", "/api/checkout"].includes(path))
+        return reply(200, await accountRequest(path, data, req, env));
+      if (path === "/api/desktop") {
+        const account = await resolveAccount(
+          req,
+          env,
+          ["linux", "nativeAndroid", "nativeIOS"].includes(data.device),
         );
+        const settle =
+          data.action === "open"
+            ? await permit(req, env, { mode: "codex" }, account)
+            : async () => {};
+        let ok = false;
+        try {
+          const response = await remoteAction(data, env, account);
+          ok = true;
+          return reply(200, response);
+        } finally {
+          await settle(ok);
+        }
       }
-      if (path === "/api/generate" && data.mode !== "video")
-        return await generate(data, env, req.signal);
+      if (path === "/api/codex" || path === "/api/generate") {
+        if (path === "/api/codex") {
+          data.mode = "codex";
+          data.key = "mostro";
+          data.history = [{ sender: "user", text: data.task }];
+          data.debate = false;
+        } else if (!["chat", "image", "video"].includes(data.mode))
+          return reply(400);
+        if (typeof data.key !== "string" || !Object.hasOwn(profiles, data.key))
+          return reply(400);
+        const known =
+          data.mode === "video"
+            ? await resolveAccount(req, env, true)
+            : undefined;
+        const settle = await permit(req, env, data, known);
+        const run = async (progress) => {
+          let ok = false;
+          try {
+            const result = await generate(data, env, req.signal, progress);
+            ok =
+              result.ok &&
+              !req.signal.aborted &&
+              !(
+                data.mode === "image" &&
+                result.headers.get("content-type")?.includes("json")
+              );
+            return result;
+          } finally {
+            await settle(ok);
+          }
+        };
+        if (
+          data.activity === true &&
+          (data.mode === "codex" ||
+            (data.mode === "chat" &&
+              (data.debate === true || data.key === "infinity")))
+        ) {
+          const encoder = new TextEncoder();
+          let closed = false;
+          return new Response(
+            new ReadableStream({
+              async start(controller) {
+                const emit = (obj) => {
+                  if (!closed)
+                    controller.enqueue(
+                      encoder.encode(JSON.stringify(obj) + "\n"),
+                    );
+                };
+                try {
+                  const result = await run((stage) => emit({ stage }));
+                  if (result.ok) emit({ result: await result.json() });
+                  else emit({ error: "Richiesta non completata." });
+                } catch (e) {
+                  emit({
+                    error: e.public || "Elaborazione interrotta. Riprova.",
+                  });
+                } finally {
+                  if (!closed) controller.close();
+                }
+              },
+              cancel() {
+                closed = true;
+              },
+            }),
+            {
+              headers: {
+                "Content-Type": "application/x-ndjson",
+                "Cache-Control": "no-store, no-transform",
+              },
+            },
+          );
+        }
+        return await run();
+      }
       const uid = await identify(req.headers.get("authorization") || "");
-      if (path === "/api/generate")
-        return await generate(data, env, req.signal);
       const { project, html, remove, username, name } = data;
       if (
         !/^[a-f0-9-]{36}$/.test(project) ||
@@ -248,6 +331,11 @@ const router = {
         remove ? { method: "DELETE" } : { method: "PUT", body: html },
       );
     } catch (e) {
+      if (e.public) return reply(e.status, { error: e.public });
+      if (e.status === 503)
+        return reply(503, {
+          error: "Registro non accessibile. Riprova più tardi.",
+        });
       return reply(
         [401, 403].includes(e.status)
           ? e.status

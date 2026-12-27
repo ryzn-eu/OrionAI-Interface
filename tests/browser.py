@@ -21,10 +21,10 @@ with sync_playwright() as pw:
   p.on('dialog',lambda d:d.accept())
   p.goto(base)
   p.wait_for_timeout(500)
-  assert p.locator('#cards button').count()==4
+  assert p.locator('#cards button').count()==5
   p.click('#pick')
   menu=p.locator('#panel').inner_text()
-  assert all('Orion '+name in menu for name in ['Flash','Advance','Pime','Magicants'])
+  assert all('Orion '+name in menu for name in ['Flash','Advance','Pime','Magicants','Infinity'])
   assert not any(name in menu.lower() for name in ['deepseek','qwen','kimi','llama','glm','@cf/'])
   assert 'Crea app web' in menu
   p.click('#close')

@@ -1,5 +1,6 @@
 {
   "dependencies": {
+    "@cloudflare/puppeteer": "3.0.0",
     "@fontsource-variable/manrope": "6.0.0",
     "@huggingface/inference": "4.14.3",
     "@mlc-ai/web-llm": "0.2.89",

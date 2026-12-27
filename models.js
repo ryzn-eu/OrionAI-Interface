@@ -31,6 +31,14 @@ export const profiles = {
     guide:
       "Sei specializzato in ingegneria software e progettazione visiva. Per il codice rispetta stack, API, versioni e stile del progetto. Localizza la causa prima della modifica. Produci file o patch applicabili senza segnaposto, test di regressione e comandi di verifica; tratta accessibilità, sicurezza, costi e prestazioni. Per il design definisci gerarchia, griglia, tipografia, palette con contrasto leggibile, spaziature, componenti, stati vuoti/errore, interazioni, tastiera e layout responsive. Motiva le scelte in funzione del pubblico. Se viene chiesta un'interfaccia funzionante consegna anche il codice.",
   },
+  infinity: {
+    label: "Orion Infinity",
+    model: "@cf/zai-org/glm-4.7-flash",
+    tokens: 8192,
+    context: 90000,
+    guide:
+      "Affronta la richiesta come un revisore esperto. Distingui ipotesi e fatti. Verifica i passaggi critici, cerca controesempi e correggi gli errori. Presenta conclusioni motivabili e controlli riproducibili, senza mostrare appunti interni.",
+  },
 };
 export const mediaModels = {
   image: "black-forest-labs/FLUX.1-schnell",
@@ -103,6 +111,29 @@ export async function converse({
       });
     return call({ model, messages, max_tokens: tokens, stream: false }, signal);
   };
+  if (key === "infinity") {
+    const draft = await run(
+      "Analisi",
+      profiles.advance.model,
+      "Prepara una proposta verificabile, con obiettivi e vincoli. Massimo 600 parole.",
+      "",
+      3200,
+    );
+    const audit = await run(
+      "Verifica",
+      profiles.smart.model,
+      "Controlla indipendentemente la proposta. Verifica i calcoli e le ipotesi. Elenca solo problemi dimostrabili e possibili correzioni.",
+      draft,
+      3200,
+    );
+    const text = await run(
+      "Sintesi",
+      p.model,
+      "Consegna solo la risposta finale, risolvendo eventuali conflitti in base alle evidenze.",
+      "Proposta:\n" + draft + "\nVerifica:\n" + audit,
+    );
+    return { text };
+  }
   if (!debate) return { text: await run(p.label, p.model, "") };
   const author =
     key === "mostro"
