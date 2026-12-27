@@ -1,9 +1,10 @@
+import { locale, routeLocale } from "./i18n/locale.js";
 import { publisher } from "./publish.mjs";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { extname } from "node:path";
-import {identify} from "./identity.mjs";
+import { identify } from "./identity.mjs";
 import { generate, connect, profiles, mediaModels } from "./node-inference.mjs";
 const host = process.env.HOST || "127.0.0.1",
   port = Number(process.env.PORT || 8897);
@@ -61,9 +62,7 @@ export function normalize(data) {
     history,
     key,
     mode,
-    language: ["it", "en", "de", "fr", "es"].includes(language)
-      ? language
-      : "it",
+    language: locale(language) || "it",
     debate: mode === "chat" && data.debate === true,
   };
 }
@@ -148,7 +147,7 @@ export function createApp({
         return json(200, output);
       }
       requireValue(req.method === "GET" || req.method === "HEAD", 405);
-      const file = path === "/" ? "/index.html" : path;
+      const file = path === "/" || routeLocale(path) ? "/index.html" : path;
       requireValue(
         /^\/(index\.html|orion\.png|mark\.svg|aurora\.webp|studio\.css|manrope\.woff2|dist\/(app|orion|host|runtime|lib-[A-Z0-9]+)\.js)$/.test(
           file,

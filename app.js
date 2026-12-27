@@ -1,3 +1,4 @@
+import { active, installLocale, t } from "./i18n/ui.js";
 import { installVoice } from "./voice.js";
 import { install } from "./workspace.js";
 import { context, conversation } from "./models.js";
@@ -112,7 +113,7 @@ const remember = (key, value) => localStorage.setItem("orion." + key, value);
 let key = Object.hasOwn(profiles, pref("key", "")) ? pref("key") : "fast",
   mode = "chat",
   debate = false,
-  language = pref("language", "it"),
+  language = active,
   server = false;
 const modes = {
   chat: ["Chat", MessageCircle, "testo e codice"],
@@ -241,6 +242,7 @@ async function initialize(account) {
   for (const a of assets) URL.revokeObjectURL(a.url);
   assets = [];
   state = { chats: [], tasks: [], notes: "" };
+  $("who").translate = !user;
   $("who").textContent =
     user?.displayName || user?.email || "Accedi con Google";
   newChat();
@@ -333,7 +335,7 @@ function suggestions() {
     const b = button("", () => {
       if (title === "Crea app") return startDev();
       choose(k, m);
-      form.value = text;
+      form.value = t(text);
       form.focus();
       form.select();
     });
@@ -411,24 +413,18 @@ function account() {
   );
 }
 $("account").onclick = account;
+function policyLinks() {
+  const links = $("policies").cloneNode(true);
+  links.removeAttribute("id");
+  links.className = "policies";
+  return links;
+}
 function settings() {
-  const lang = node("select");
-  lang.setAttribute("aria-label", "Lingua delle risposte");
-  for (const [code, label] of Object.entries({
-    it: "Italiano",
-    en: "English",
-    fr: "Français",
-    de: "Deutsch",
-    es: "Español",
-  }))
-    lang.add(new Option(label, code, false, language === code));
-  lang.onchange = () => {
-    language = lang.value;
-    remember("language", language);
-  };
+  const lang = button("Lingua", () => $("localeCode").click(), Settings2);
+  lang.append(node("strong", language.toUpperCase()));
   show(
     "Impostazioni",
-    node("p", "Lingua delle risposte"),
+    policyLinks(),
     lang,
     button("Account e sincronizzazione", account, UserRound),
     ...(localStorage.getItem("magicants.v1." + (user?.uid || "guest"))
@@ -711,6 +707,7 @@ async function forum() {
     posts,
   );
   try {
+    posts.translate = false;
     for (const p of await db.forum())
       posts.append(node("b", p.author + " · " + p.date), node("p", p.content));
   } catch {
@@ -751,9 +748,11 @@ function render() {
       null,
       "message " + (m.sender === "user" ? "user" : "ai"),
     );
+    row.dir = "auto";
     if (m.sender === "user") row.textContent = m.text;
     else {
       const body = node("div");
+      if (m.time === "DEV") body.className = "devWelcome";
       const source =
         dev &&
         m.text.match(
@@ -948,7 +947,7 @@ async function send(voice = false) {
       "Testo troppo lungo per questo modello. Riduci il testo o cambia modello.",
     );
   const now = () =>
-    new Date().toLocaleTimeString("it-IT", {
+    new Date().toLocaleTimeString(language, {
       hour: "2-digit",
       minute: "2-digit",
     });
@@ -956,7 +955,7 @@ async function send(voice = false) {
   if (!chat) {
     chat = {
       id: "sess_" + id(),
-      date: new Date().toLocaleDateString(),
+      date: new Date().toLocaleDateString(language),
       title: raw.slice(0, 55),
       messages: [],
     };
@@ -1096,6 +1095,10 @@ const tools = install({
 });
 newChat();
 db.observe(initialize);
+installLocale(show, close, (next) => {
+  if (language !== next) voiceChat.stop();
+  language = next;
+});
 fetch(apiOrigin + "/api/health")
   .then((r) => (r.ok ? r.json() : null))
   .then((info) => {
@@ -1114,7 +1117,7 @@ function startDev() {
     title: "Nuova app",
     dev: true,
     project: id(),
-    date: new Date().toLocaleDateString(),
+    date: new Date().toLocaleDateString(language),
     messages: [
       {
         sender: "ai",

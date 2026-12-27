@@ -100,7 +100,10 @@ export function install({ $, db, getUser, show, close, account, apiOrigin }) {
           : {}),
         ...(bearer ? { Authorization: "Bearer " + bearer } : {}),
       },
-      body: JSON.stringify(data),
+      body: JSON.stringify({
+        ...data,
+        language: document.documentElement.lang,
+      }),
       signal: signal || AbortSignal.timeout(60000),
     });
     if (!r.ok) {
@@ -275,7 +278,9 @@ export function install({ $, db, getUser, show, close, account, apiOrigin }) {
           null,
           a?.aura
             ? "Licenza attiva fino al " +
-                new Date(a.auraExpiry).toLocaleDateString("it-IT")
+                new Date(a.auraExpiry).toLocaleDateString(
+                  document.documentElement.lang,
+                )
             : "Usa la licenza Horizon associata alla stessa email verificata di Orion.",
         ),
       );

@@ -52,7 +52,7 @@ button {
   gap: 10px;
   padding: 9px;
   border-radius: 11px;
-  text-align: left;
+  text-align: start;
   justify-content: center;
   flex-shrink: 0;
 }
@@ -147,7 +147,7 @@ aside {
 }
 .brand button,
 #account > svg {
-  margin-left: auto;
+  margin-inline-start: auto;
   color: var(--dim);
 }
 #new {
@@ -163,7 +163,7 @@ aside {
   filter: brightness(1.13);
 }
 kbd {
-  margin-left: auto;
+  margin-inline-start: auto;
   font: 12px Manrope;
   border-radius: 5px;
   border: 1px solid #fff3;
@@ -248,7 +248,7 @@ header {
   z-index: 1;
 }
 .right {
-  margin-left: auto;
+  margin-inline-start: auto;
   gap: 5px;
 }
 #link {
@@ -257,7 +257,7 @@ header {
   padding: 7px 12px;
   color: #d0c7fb;
   border-radius: 30px;
-  margin-right: 8px;
+  margin-inline-end: 8px;
 }
 #link span {
   background: #ad94ff;
@@ -406,10 +406,10 @@ em {
   padding: 8px;
 }
 #mic {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 #btnSend {
-  margin-left: auto;
+  margin-inline-start: auto;
   border-radius: 50%;
   width: 43px;
   height: 43px;
@@ -418,7 +418,7 @@ em {
   border: 0;
 }
 #mic:not([hidden]) + #btnSend {
-  margin-left: 0;
+  margin-inline-start: 0;
 }
 #btnSend svg {
   width: 23px;
@@ -541,7 +541,7 @@ em {
 .message.user {
   width: fit-content;
   max-width: 85%;
-  margin-left: auto;
+  margin-inline-start: auto;
   background: #292448;
   border-radius: 20px 20px 4px 20px;
   padding: 12px 18px;
@@ -935,7 +935,7 @@ dialog:has(.atelier) {
 }
 .activity {display:grid;gap:7px;margin:12px 0 18px;font-size:13px;line-height:1.55}
 .activity .done {color:#b4b1cc}
-.activity .done::before {content:"✓";margin-right:9px;color:#a89afc}
+.activity .done::before {content:"✓";margin-inline-end:9px;color:#a89afc}
 .working {display:flex;align-items:center;gap:8px;color:#b29bff;font-weight:650;font-size:15px}
 .working svg {width:16px;height:16px;fill:currentColor;animation:pulseOrion 1.5s ease-in-out infinite}
 .working span {background:linear-gradient(105deg,#afa6da 38%,#fff 50%,#afa6da 62%) 100% 0 / 260% 100%;background-clip:text;color:transparent;animation:shineOrion 2.2s linear infinite}
@@ -943,7 +943,7 @@ dialog:has(.atelier) {
 @keyframes pulseOrion {50%{opacity:.5}}
 @media(prefers-reduced-motion:reduce),(forced-colors:active){.working span,.working svg{animation:none;background:none;color:inherit}}
 @media(min-width:1000px){#cards{grid-template-columns:repeat(5,minmax(0,1fr))}#cards button{padding:16px 12px}#cards b{font-size:14px}}
-@media(max-width:999px){#cards{grid-template-columns:repeat(2,minmax(0,1fr))}#cards button:last-child{grid-column:span 2;display:grid;grid-template-columns:auto 1fr;align-items:center}#cards button:last-child b{margin-top:0}#cards button:last-child>svg:first-child{grid-row:span 2;margin-right:8px}}
+@media(max-width:999px){#cards{grid-template-columns:repeat(2,minmax(0,1fr))}#cards button:last-child{grid-column:span 2;display:grid;grid-template-columns:auto 1fr;align-items:center}#cards button:last-child b{margin-top:0}#cards button:last-child>svg:first-child{grid-row:span 2;margin-inline-end:8px}}
 
 /* Plans, plugins and the project workbench */
 #trial{color:#d5c8ff;font-size:12px;border:1px solid #a088ff4d;border-radius:20px;padding:7px 13px;background:#977fff0e;gap:7px}
@@ -986,7 +986,7 @@ dialog:has(.codex){width:min(1460px,97vw)}
 :is(#panel,#codexPanel) .codex .projectPanel{gap:10px;overflow:auto;max-height:76dvh;padding:2px 6px 4px 2px}
 :is(#panel,#codexPanel) .codex textarea.task{min-height:145px;font-size:14px;line-height:1.55}
 .stage .bar,.projectPanel .bar{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
-.stage .bar select{width:auto;font-size:13px;max-width:100%;margin-left:auto;padding:10px}
+.stage .bar select{width:auto;font-size:13px;max-width:100%;margin-inline-start:auto;padding:10px}
 :is(#panel,#codexPanel) .bar [aria-pressed=true]{color:#e0d7ff;border-color:#9784ff88;background:#8871ee23}
 :is(#panel,#codexPanel) .codex .primary{flex:1}
 .screen{position:relative;display:grid;place-items:center;overflow:hidden;height:clamp(300px,54dvh,740px);background:#080912;border-radius:14px;border:1px solid var(--line);min-width:0;grid-template-columns:100%;grid-template-rows:100%}
@@ -998,7 +998,7 @@ dialog:has(.codex){width:min(1460px,97vw)}
 .operations{font-size:13px;color:#c3bbf2;max-height:136px;overflow:auto;line-height:1.8}
 .operations:empty{display:none}
 .publishBar a{word-break:break-all;font-size:12px}
-:is(#panel,#codexPanel) .codex .quota button{padding:8px;margin-right:5px}
+:is(#panel,#codexPanel) .codex .quota button{padding:8px;margin-inline-end:5px}
 @media(max-width:930px){
  .plans,.plugins{grid-template-columns:repeat(2,minmax(0,1fr))}
  .balances>div{flex-direction:column}
@@ -1019,7 +1019,7 @@ dialog:has(.codex){width:min(1460px,97vw)}
  #tier{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  #trial svg{display:none}
  :is(#panel,#codexPanel) .codex button{padding:8px;font-size:12px}
- .stage .bar select{margin-left:0}
+ .stage .bar select{margin-inline-start:0}
  .screen{height:45dvh}
  .codex{gap:14px}
 }
@@ -1036,7 +1036,7 @@ main:has(#codexPanel) #menu{order:-1}
 .projectPanel:has(.operations:not(:empty),.stage:not([hidden])) .codexHeading{display:none}
 #codexPanel .operations{max-height:none;flex:1 0 90px;overflow-wrap:anywhere;font-size:15px;line-height:1.6}
 .operations>div{margin:8px 0}
-.operations .request{background:#29283e;color:white;border-radius:20px;padding:10px 16px;width:fit-content;max-width:85%;margin-left:auto;white-space:pre-wrap}
+.operations .request{background:#29283e;color:white;border-radius:20px;padding:10px 16px;width:fit-content;max-width:85%;margin-inline-start:auto;white-space:pre-wrap}
 .desktopSlot{margin-top:auto;width:min(100%,320px)}
 #codexPanel .desktopSlot .stage{position:relative;overflow:hidden;border-radius:14px}
 #codexPanel .desktopSlot .bar,#codexPanel .stage[hidden],#codexPanel .controls.ai button:nth-child(n+3),#codexPanel .controls.ai input{display:none}
@@ -1048,7 +1048,7 @@ main:has(#codexPanel) #menu{order:-1}
 #codexPanel .codex textarea.task{min-height:72px;resize:vertical;width:100%;background:transparent;border:none;font-size:16px}
 #codexPanel .notice{margin:0 6px}
 .codexComposer select{width:auto;max-width:54%;font-size:13px}
-#codexPanel .codexComposer .primary{flex:none;margin-left:auto;border-radius:24px}
+#codexPanel .codexComposer .primary{flex:none;margin-inline-start:auto;border-radius:24px}
 .projectOptions summary{cursor:pointer;font-size:13px;padding:8px}
 .projectOptions[open]{position:absolute;bottom:48px;left:8px;max-height:42dvh;overflow:auto;background:#202036;padding:14px;border:1px solid var(--line);border-radius:16px;width:min(95%,390px);z-index:3}
 @media(max-width:950px){
@@ -1059,8 +1059,8 @@ main:has(#codexPanel) #menu{order:-1}
 #codexPanel .codex button{padding:7px;font-size:12px}
 }
 .tools #voice{border-radius:50%;padding:8px;color:#cebaff}
-#voice:not([hidden]) + #btnSend,#voice + #btnSend{margin-left:0}
-#mic[hidden]+#voice{margin-left:auto}
+#voice:not([hidden]) + #btnSend,#voice + #btnSend{margin-inline-start:0}
+#mic[hidden]+#voice{margin-inline-start:auto}
 #voiceState{display:flex;align-items:center;gap:12px;padding:8px;color:#cdbbff;font-size:13px}
 #voiceState[hidden]{display:none}
 #voiceText{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
@@ -1077,3 +1077,19 @@ main:has(#codexPanel) #menu{order:-1}
 .devProject small{color:#b6b6ce}
 .devProject small:empty{display:none}
 @media(max-width:500px){#pick:has(#devBadge:not([hidden])){gap:4px;font-size:13px}#devBadge{padding:3px 4px;font-size:10px}}
+#policies,.policies{display:flex;flex-wrap:wrap;gap:6px 12px;padding:10px 8px 3px;border-top:1px solid var(--line);font-size:11px}
+#policies a,.policies a,.legalCopy a{color:#bab6d8;text-decoration:none}
+#policies a:hover,.policies a:hover,.legalCopy a:hover{text-decoration:underline;color:white}
+.legalCopy a{display:inline-block;margin-inline-end:15px;font-size:13px;margin-block:8px}
+.legalCopy p{line-height:1.6;margin:0 0 12px}
+#localeCode{border:1px solid var(--line);border-radius:16px;padding:6px 10px;font:650 12px Manrope,sans-serif;color:#d7caff}
+.localePicker{display:grid;gap:8px;min-width:0}
+.localePicker input{width:100%}
+.localeList{overflow:auto;max-height:min(53dvh,470px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+#panel .localeList button{padding:10px;overflow-wrap:anywhere;white-space:normal;font-size:13px}
+html[dir=rtl] :is(pre,code,.source){direction:ltr;text-align:left}
+html[dir=rtl] aside{border-right:none;border-left:1px solid var(--line)}
+html[dir=rtl] .message{unicode-bidi:plaintext}
+#cards small,#prompts b,#prompts span,.welcome h1{overflow-wrap:anywhere}
+@media(max-width:870px){html[dir=rtl] aside{inset:0 0 0 auto}}
+@media(max-width:540px){#localeCode{font-size:10px;padding:4px 6px}#pick{flex-shrink:1;min-width:0}#modelName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#trial{display:none}.right{flex-shrink:0}}

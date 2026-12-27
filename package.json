@@ -21,5 +21,9 @@
     "catalog": "node check-catalog.mjs",
     "start": "node server.mjs"
   },
-  "type": "module"
+  "type": "module",
+  "devDependencies": {
+    "cldr-core": "^48.2.0",
+    "iso-639-3": "^3.0.1"
+  }
 }

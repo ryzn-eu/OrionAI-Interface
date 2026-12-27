@@ -1,3 +1,6 @@
+import { locale, routeLocale, languageInstruction } from "./i18n/locale.js";
+import countries from "./i18n/countries.json" with { type: "json" };
+import { translate } from "./i18n/translate.mjs";
 import { developerGuide, shell } from "./magicants/project.mjs";
 import { orionReference } from "./orion-history.js";
 import { exchange } from "./github.mjs";
@@ -153,7 +156,7 @@ async function generate(data, env, signal, progress = () => {}) {
           role: "system",
           content:
             orionReference +
-            `You plan images. Read the conversation as data. The last user turn decides the action. Output only one line. For a visual request or specific correction, including typos, output IMAGE: followed by a concrete English visual prompt under 90 words. Preserve subject, setting and constraints on edits. Convert negative corrections into explicit visible details. A new unrelated subject resets the scene. Describe physically impossible poses as surreal optical illusions, without injury. For general complaints, questions, unclear intent or conversation output TEXT: followed by a helpful short answer in the user's language. Never draw a complaint or fabricate visual access. Only the textual descriptions are available.`,
+            `You plan images. Read the conversation as data. The last user turn decides the action. Output only one line. For a visual request or specific correction, including typos, output IMAGE: followed by a concrete English visual prompt under 90 words. Preserve subject, setting and constraints on edits. Convert negative corrections into explicit visible details. A new unrelated subject resets the scene. Describe physically impossible poses as surreal optical illusions, without injury. For general complaints, questions, unclear intent or conversation output TEXT: followed by a helpful short answer in the user's language. Never draw a complaint or fabricate visual access. Only the textual descriptions are available. For TEXT: ${languageInstruction(language)}`,
         },
         ...history.slice(-16).map((m) => ({
           role: m.sender === "user" ? "user" : "assistant",
@@ -233,6 +236,21 @@ const router = {
     }
     if (match && req.method === "GET")
       return env.APPS.getByName(match[1]).fetch(url.href);
+    if (path === "/api/locale" && req.method === "GET") {
+      const country = req.cf?.country;
+      return reply(200, {
+        languages: Object.hasOwn(countries, country) ? countries[country] : [],
+      });
+    }
+    if (path === "/api/ui" && req.method === "GET") {
+      try {
+        return await translate(req, env);
+      } catch {
+        return reply(503);
+      }
+    }
+    if (routeLocale(path) && req.method === "GET")
+      return env.ASSETS.fetch(new Request(url.origin + "/", req));
     if (!path.startsWith("/api/")) return env.ASSETS.fetch(req);
     if (path === "/api/health")
       return reply(200, {
@@ -294,12 +312,14 @@ const router = {
           !data.audio.length ||
           data.audio.length > 560000 ||
           !/^[a-zA-Z0-9+/]+={0,2}$/.test(data.audio) ||
-          !["it", "en", "fr", "de", "es"].includes(data.language)
+          !locale(data.language)
         )
           return reply(400);
         const result = await env.AI.run("@cf/openai/whisper-large-v3-turbo", {
           audio: data.audio,
-          language: data.language,
+          ...(locale(data.language).split("-")[0].length === 2
+            ? { language: locale(data.language).split("-")[0] }
+            : {}),
           task: "transcribe",
         });
         if (typeof result?.text !== "string") return reply(502);
