@@ -1,3 +1,4 @@
+import { installVoice } from "./voice.js";
 import { install } from "./workspace.js";
 import { context, conversation } from "./models.js";
 import {
@@ -88,6 +89,7 @@ const icons = {
   SlidersHorizontal,
   Combine,
   Mic,
+  AudioLines,
   ArrowUp,
   X,
 };
@@ -226,6 +228,7 @@ function fileView(container, asset) {
   container.append(e, a);
 }
 async function initialize(account) {
+  voiceChat.stop();
   if (modal.open) close();
   job?.abort();
   ready = false;
@@ -275,6 +278,7 @@ function update() {
     "aria-pressed",
     String((debate || key === "infinity") && mode === "chat"),
   );
+  $("voice").hidden = mode !== "chat";
   $("attach").hidden = !!mediaModels[mode];
   $("attachment").hidden = !attachment;
   if (attachment)
@@ -791,23 +795,6 @@ $("file").onchange = async (e) => {
   attachment = { name: f.name, text: await f.text() };
   update();
 };
-const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
-if (Speech) {
-  const mic = $("mic");
-  mic.hidden = false;
-  mic.onclick = () => {
-    const r = new Speech();
-    r.lang = language;
-    r.onstart = () => mic.classList.add("active");
-    r.onend = () => mic.classList.remove("active");
-    r.onerror = () => toast("Microfono non disponibile.");
-    r.onresult = (e) => {
-      form.value += " " + e.results[0][0].transcript;
-      form.focus();
-    };
-    r.start();
-  };
-}
 form.oninput = () => {
   form.style.height = "auto";
   form.style.height = form.scrollHeight + "px";
@@ -823,6 +810,24 @@ const apiOrigin =
   location.hostname === "orion-ai.it"
     ? "https://orionai-interface.dev-ryzn.workers.dev"
     : location.origin;
+const voiceChat = installVoice({
+  $,
+  origin: apiOrigin,
+  language: () => language,
+  toast,
+  available: () =>
+    ready &&
+    !job &&
+    mode === "chat" &&
+    !attachment &&
+    !form.value.trim() &&
+    !modal.open &&
+    !$("codexPanel"),
+  request: (text) => {
+    form.value = text;
+    return send(true);
+  },
+});
 function displayName(m) {
   if (!m.media) return m.modelType;
   return /wan|video/i.test(m.modelType) ? "Orion Video" : "Orion Immagini";
@@ -899,7 +904,8 @@ async function remote(input) {
     scene: decodeURIComponent(response.headers.get("X-Orion-Scene") || ""),
   };
 }
-async function send() {
+async function send(voice = false) {
+  if (!voice) voiceChat.stop();
   if (!ready)
     return toast(
       "Archivio in caricamento. Se il problema persiste, riprova nelle impostazioni.",
@@ -992,6 +998,7 @@ async function send() {
     const input = {
       key,
       mode: kind,
+      voice,
       language,
       history,
       debate: kind === "chat" && debate,
@@ -1026,6 +1033,7 @@ async function send() {
     steps.push(media && !reply.blob ? "Risposta preparata" : activity.done);
     m.steps = steps;
     chat.messages.push(m);
+    if (voice && current === chat) return m.text;
   } catch (e) {
     human.failed = true;
     if (steps.length) human.steps = steps;

@@ -9,9 +9,9 @@
     <meta name="theme-color" content="#0a0b14" />
     <title>Orion AI · Horizon</title>
     <link rel="icon" href="orion.png" />
-    <link rel="stylesheet" href="studio.css?v=12" />
+    <link rel="stylesheet" href="studio.css?v=13" />
     <link rel="preload" href="aurora.webp" as="image" />
-    <script type="module" src="dist/orion.js?v=13"></script>
+    <script type="module" src="dist/orion.js?v=14"></script>
   </head>
   <body>
     <div id="shade"></div>
@@ -107,6 +107,7 @@
         <div id="chatDock"></div>
       </section>
       <div id="composer">
+        <div id="voiceState" hidden><span id="voiceText" role="status"></span><button id="voiceSkip" hidden>Interrompi e ascolta</button></div>
         <div id="attachment" hidden></div>
         <textarea
           id="cmdInput"
@@ -136,6 +137,7 @@
           <button id="mic" aria-label="Dettatura" hidden>
             <i data-lucide="mic"></i>
           </button>
+          <button id="voice" aria-label="Avvia chat vocale"><i data-lucide="audio-lines"></i></button>
           <button id="btnSend" aria-label="Invia">
             <i data-lucide="arrow-up"></i>
           </button>

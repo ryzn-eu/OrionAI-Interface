@@ -90,6 +90,7 @@ export async function converse({
   history,
   language,
   debate,
+  voice = false,
   call,
   progress,
   signal,
@@ -100,7 +101,15 @@ export async function converse({
     signal.throwIfAborted();
     progress(role);
     const messages = [
-      { role: "system", content: instructions(p, language) + " " + extra },
+      {
+        role: "system",
+        content:
+          instructions(p, language) +
+          (voice
+            ? " Conversazione vocale. Usa frasi brevi e naturali, facili da ascoltare. Evita tabelle e Markdown salvo richiesta esplicita. "
+            : " ") +
+          extra,
+      },
       ...rows,
     ];
     if (material)

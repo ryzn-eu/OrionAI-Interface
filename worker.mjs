@@ -154,6 +154,7 @@ async function generate(data, env, signal, progress = () => {}) {
       history,
       language,
       debate: debate === true,
+      voice: data.voice === true,
       signal,
       progress,
       call,
@@ -173,6 +174,7 @@ const router = {
     if (path === "/api/health")
       return reply(200, {
         service: "orion",
+        voice: !!env.AI,
         knowledge: "horizon-seven-years-v1",
         publishing: !!env.APPS,
         inference: !!env.AI,
@@ -180,6 +182,7 @@ const router = {
       });
     if (
       ![
+        "/api/transcribe",
         "/api/generate",
         "/api/publish",
         "/api/usage",
@@ -221,6 +224,23 @@ const router = {
       const data = await req.json();
       if (!data || typeof data !== "object" || Array.isArray(data))
         return reply(400);
+      if (path === "/api/transcribe") {
+        if (
+          typeof data.audio !== "string" ||
+          !data.audio.length ||
+          data.audio.length > 560000 ||
+          !/^[a-zA-Z0-9+/]+={0,2}$/.test(data.audio) ||
+          !["it", "en", "fr", "de", "es"].includes(data.language)
+        )
+          return reply(400);
+        const result = await env.AI.run("@cf/openai/whisper-large-v3-turbo", {
+          audio: data.audio,
+          language: data.language,
+          task: "transcribe",
+        });
+        if (typeof result?.text !== "string") return reply(502);
+        return reply(200, { text: result.text.slice(0, 4000) });
+      }
       if (path === "/api/github")
         return reply(200, await exchange(req, env, data));
       if (path === "/api/fulfill")
