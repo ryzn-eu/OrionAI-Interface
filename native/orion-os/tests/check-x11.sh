@@ -6,6 +6,11 @@ log=$(mktemp)
 /usr/bin/python3 -Es buttons.py >"$log" &
 buttons=$!
 trap 'kill "$buttons" 2>/dev/null || true; rm -f "$log"' EXIT
-sleep 1
+for attempt in {1..100}; do
+    kill -0 "$buttons" 2>/dev/null || exit 1
+    if xdotool search --onlyvisible --name '^Prova Orion AI$' >/dev/null; then break; fi
+    sleep .1
+done
+xdotool search --onlyvisible --name '^Prova Orion AI$' >/dev/null
 bash check.sh
 test "$(grep -c '^Click ' "$log")" -eq 8

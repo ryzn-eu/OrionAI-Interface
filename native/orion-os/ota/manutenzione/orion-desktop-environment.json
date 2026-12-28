@@ -1,0 +1,12 @@
+{
+  "package": "orion-desktop-environment",
+  "version": "1.0.57",
+  "arch": "all",
+  "name": "Orion Desktop",
+  "url": "https://raw.githubusercontent.com/ryzn-eu/OrionAI-Interface/e652bf80b7d323a9c81e66cd1f4481c05c864598/OrionDesktop_1.0.57_all.oex",
+  "icon": "",
+  "sha256": "2e2d0553c10793b6bf9e76610fbc93d2bfd4529f71ef9bd5d05fcd876c09419d",
+  "size": 3089192,
+  "install_if_missing": false,
+  "show_in_bloom": false
+}

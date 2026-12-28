@@ -1,0 +1,76 @@
+HORIZON STORE   /   CMR   /   REPO AUTOMATICI
+Orion OS 22 · Intel e AMD a 64 bit · Orion Suite 0.2.2
+
+Apri «Repo automatici» e scegli «Nuova app». Conserva le altre righe,
+in particolare orion-kernel-shield-dirtywrap 1.1.3. Aggiungi solo la suite.
+
+NOME APP
+Orion OS · Assistente e aggiornamento unificato
+
+LINK DIRETTO DOWNLOAD
+https://github.com/ryzn-eu/OrionAI-Interface/raw/e652bf80b7d323a9c81e66cd1f4481c05c864598/OrionSuite-OTA_0.2.2_amd64.oex
+
+ARCHIVIO LOCALE OEX / DEB
+OrionSuite-OTA_0.2.2_amd64.oex
+
+URL ICONA
+Lascia vuoto.
+
+INSTALLA ANCHE SE ASSENTE
+Sì, selezionato. Serve per la prima installazione del contenitore.
+
+REGISTRA NUOVE APP NEL BLOOM
+No, deselezionato. Il contenitore non è un'app da avviare.
+
+URL REPO (MANIFEST HTTPS) · lascia il valore del canale già in uso
+https://auramusic-hrz-default-rtdb.europe-west1.firebasedatabase.app/horizonStore/v1/ota/manifest.json
+
+CONTROLLI DOPO LA SELEZIONE DELL'OEX
+Il CMR desktop ricava ID e versione dall'archivio. Se il CMS chiede
+anche gli altri valori, usa i seguenti.
+
+ID PACCHETTO DEB
+orion-suite-ota
+
+VERSIONE DEBIAN
+0.2.2
+
+ARCHITETTURA
+amd64
+
+DIMENSIONE IN BYTE
+169851072
+
+SHA-256
+37890d0b0ca3260a3e0463f087255e05acfb1ba7c85f6e3229a7cf84a878ad4e
+
+NOTE DI RILASCIO · solo se il tuo CMS le richiede
+Installa Orion AI e aggiorna Orion Desktop, FileHub Pro, DocSuite e Orion Shell se presenti. Un clic fuori dal pannello o sulla stessa icona lo nasconde. Con la puntina puoi tenere Orion in primo piano e continuare a lavorare. Disattivandola, il pannello si nasconde. Il richiamo vocale è facoltativo.
+
+INOLTRO
+1. Premi «Salva app nel repo» e controlla che restino le righe precedenti.
+2. Usa la chiave di produzione già riconosciuta dai client. Se il CMS firma
+   e pubblica direttamente, verifica il riepilogo e pubblica.
+3. Nel CMR desktop 1.6.10 scegli «Esporta repo firmato + OEX configurazione».
+   Pubblica solo horizon-updates.json sul canale esistente, nel nodo
+   /horizonStore/v1/ota/manifest. Il salvataggio locale da solo non distribuisce.
+4. La revisione deve superare quella già pubblicata. Al controllo il canale
+   era a 1797609028531. Se il file locale è nuovo o in ritardo,
+   sincronizza prima il CMR con il manifest firmato corrente. Una revisione
+   uguale con contenuti diversi o una revisione inferiore viene rifiutata.
+5. Ricontrolla il manifest sul canale. Deve includere orion-suite-ota 0.2.2
+   e tutte le righe valide precedenti. Il timer effettua il controllo
+   all'avvio e poi circa ogni 5 minuti sui PC configurati.
+
+Il link GitHub /raw/ porta al file completo su media.githubusercontent.com.
+Scrivendo a mano raw.githubusercontent.com si ricevono solo 134 byte.
+Non usare il link dell'OEX come URL del manifest. Non pubblicare la scheda
+JSON singola al posto del manifest firmato. Non distribuire una nuova chiave
+o l'OEX di configurazione ai dispositivi già configurati.
+
+COMPONENTI
+Orion AI 0.2.2 · Desktop 1.0.57 · FileHub Pro 1.0.14
+DocSuite 1.0.6 · Orion Shell 1.3.4
+
+Le applicazioni già aperte si aggiornano alla riapertura. Per il pannello
+Desktop esci e rientra nella sessione. Non serve riavviare il PC.

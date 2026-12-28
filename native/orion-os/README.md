@@ -1,30 +1,47 @@
-# Orion OS · Assistente e aggiornamento unificato 0.2.2
+# Orion OS 22 · Assistente e aggiornamento unificato 0.2.2
 
-[Scarica il pacchetto unico per Horizon Store su Orion OS amd64](https://github.com/ryzn-eu/OrionAI-Interface/releases/download/orion-os-v0.2.2/OrionSuite-OTA_0.2.2_amd64.oex)
+**[Scarica OrionSuite-OTA_0.2.2_amd64.oex · 169,9 MB](https://github.com/ryzn-eu/OrionAI-Interface/raw/e652bf80b7d323a9c81e66cd1f4481c05c864598/OrionSuite-OTA_0.2.2_amd64.oex)**
 
-## Pannello
+[Impronte SHA-256](https://raw.githubusercontent.com/ryzn-eu/OrionAI-Interface/e652bf80b7d323a9c81e66cd1f4481c05c864598/SHA256SUMS) · [Anteprima Desktop](https://raw.githubusercontent.com/ryzn-eu/OrionAI-Interface/orion-os-v0.2.2/native/orion-os/anteprime/Orion-AI-Desktop.png) · [Pannello fissato in DocSuite](https://raw.githubusercontent.com/ryzn-eu/OrionAI-Interface/orion-os-v0.2.2/native/orion-os/anteprime/Orion-AI-fissato-DocSuite.png) · [Ascolta la voce italiana](https://raw.githubusercontent.com/ryzn-eu/OrionAI-Interface/e652bf80b7d323a9c81e66cd1f4481c05c864598/Voce-Orion.mp3)
 
-La bolla richiama Orion. Un secondo clic sulla stessa icona o un clic fuori dal pannello lo nasconde. La puntina evidenzia lo stato **Fissato** e mantiene Orion in primo piano senza catturare i clic destinati alle altre finestre. Sganciando la puntina il pannello si nasconde. Il richiamo vocale è facoltativo. La scorciatoia Esc rimane disponibile.
+Un solo OEX installa Orion AI e aggiorna le quattro applicazioni Orion già presenti. È destinato ai PC Intel e AMD a 64 bit con Orion OS 22, systemd e Horizon Store 1.6.10 o successivo con il servizio OTA compatibile. Le applicazioni rimosse rimangono assenti. I blocchi APT e le versioni superiori sono rispettati.
 
-## Distribuzione
+## Il pannello di Orion AI
 
-Il pacchetto orion-suite-ota richiede Horizon Store 1.6.10 o successivo con il relativo servizio su Orion OS amd64 e systemd. Il client verifica il manifest Ed25519 e l'archivio. Una volta concluso il lavoro di Horizon, il servizio orion-suite-ota verifica le cinque identità Debian, le dimensioni, le impronte SHA-256 e la compatibilità Snapshot. Installa Orion AI 0.2.2 e aggiorna le app già presenti in una singola operazione APT.
+Premi la bolla accanto al pannello centrale oppure il pulsante Orion AI in FileHub Pro, DocSuite o Shell. Un secondo clic sulla stessa icona, un clic fuori dal pannello o il tasto Esc lo nascondono. Con la puntina **Fissato** Orion rimane sopra le altre finestre mentre lavori. Quando disattivi la puntina, il pannello si nasconde.
 
-| Applicazione | Pacchetto | Versione |
-| --- | --- | --- |
-| Orion Desktop | orion-desktop-environment | 1.0.57 |
-| FileHub Pro | filehub-pro | 1.0.14 |
-| Orion DocSuite | orion-doc | 1.0.6 |
-| Orion Shell | orion-shell | 1.3.4 |
+Per il richiamo facoltativo apri **Parla con Orion** e attiva «Ciao Orion» o «Hi Orion». Il riconoscimento vocale e la lettura avvengono sul dispositivo. Il testo inviato alla chat passa al servizio Orion AI.
 
-Le app rimosse volontariamente restano assenti. I blocchi APT e le versioni superiori sono rispettati. Possono essere necessarie dipendenze dai repository Debian. APT non garantisce il ripristino automatico dopo un errore. Un blocco o un controllo Snapshot fallito viene segnalato come parziale. Un errore di installazione lascia il lavoro in sospeso. Systemd ritenta fino a tre avvii per sessione di sistema. Una volta completato il lavoro il servizio resta inattivo. I processi già aperti caricano le modifiche al loro prossimo avvio.
+## Aggiornamento automatico
 
-Il timer di Horizon controlla il canale dopo l'avvio e ogni cinque minuti circa. Lo stato di Horizon riguarda il contenitore. Per i componenti consultare `/var/lib/orion-suite-ota/status.json` e `journalctl -u orion-suite-ota.service`. Il pacchetto resta installato e occupa circa 171 MB oltre alle app. Gli archivi individuali servono per manutenzione. La variante ARM64 dell'assistente va distribuita separatamente.
+La pubblicazione dei file su GitHub e l’attivazione del canale Horizon sono due operazioni distinte. Dopo la pubblicazione del manifest firmato, i PC configurati controllano gli aggiornamenti all’avvio e circa ogni cinque minuti. Per ricevere l’OTA gli utenti non devono eseguire script. Riapri le applicazioni per usare le modifiche. Per il nuovo pannello del desktop esci e rientra nella sessione.
 
-## Sorgenti e prove
+**Per chi gestisce Horizon Store** — In **Repo automatici** aggiungi solo `orion-suite-ota` versione `0.2.2`, architettura `amd64`. Seleziona **Installa anche se assente** e lascia disattivata **Registra nuove app nel Bloom**. Mantieni Kernel Shield e le altre voci attive. Firma il manifest con la chiave già riconosciuta dai client e pubblicalo sul canale esistente.
 
-La directory overlay contiene le modifiche per i pacchetti Orion e i sorgenti del pannello. I modelli vocali, le librerie native e i JAR sono disponibili negli OEX della release. Licenze e attribuzioni sono incluse nel pacchetto dell'assistente. Il codice di integrazione mantiene le regole del menu Bloom Snapshot di Orion OS 22 e il doppio clic sulle immagini ISO in FileHub.
+[Campi da copiare](https://raw.githubusercontent.com/ryzn-eu/OrionAI-Interface/orion-os-v0.2.2/native/orion-os/ota/Campi-Horizon-Store.txt) · [Esempio del CMR compilato](https://raw.githubusercontent.com/ryzn-eu/OrionAI-Interface/orion-os-v0.2.2/native/orion-os/anteprime/Horizon-CMR-compilato.png) · [Istruzioni e verifiche per il gestore](https://github.com/ryzn-eu/OrionAI-Interface/tree/orion-os-v0.2.2/native/orion-os/ota)
 
-Per ricostruire il contenitore, verificare gli archivi individuali della release con SHA256SUMS e usare `python3 build-suite.py CARTELLA_OEX` su Debian con Python 3.11 o successivo. Lo script usa dpkg-deb. I test di interazione in tests/check-x11.sh richiedono una sessione X11 di prova dedicata, 1600 × 940, Xfwm4, xdotool e il client installato.
+L’archivio contiene **169.851.072 byte**. Usa il collegamento GitHub `/raw/` qui sopra, che segue il reindirizzamento al file Git LFS. Dal dominio `raw.githubusercontent.com` per questo specifico OEX si ottiene un puntatore di 134 byte.
 
-La pubblicazione su GitHub rende disponibili i file. Il canale OTA resta sotto il controllo del publisher Horizon e richiede una firma con la chiave già riconosciuta dai client.
+```text
+SHA-256  37890d0b0ca3260a3e0463f087255e05acfb1ba7c85f6e3229a7cf84a878ad4e
+```
+
+## Componenti inclusi
+
+Questi download individuali servono per la manutenzione. Per distribuire la suite pubblica una sola scheda.
+
+| Applicazione | Pacchetto Debian | Versione | Archivio individuale |
+| --- | --- | --- | --- |
+| Orion AI | `orion-ai` | 0.2.2 | [Scarica OEX](https://media.githubusercontent.com/media/ryzn-eu/OrionAI-Interface/e652bf80b7d323a9c81e66cd1f4481c05c864598/OrionAI_0.2.2_amd64.oex) |
+| Orion Desktop | `orion-desktop-environment` | 1.0.57 | [Scarica OEX](https://raw.githubusercontent.com/ryzn-eu/OrionAI-Interface/e652bf80b7d323a9c81e66cd1f4481c05c864598/OrionDesktop_1.0.57_all.oex) |
+| FileHub Pro | `filehub-pro` | 1.0.14 | [Scarica OEX](https://raw.githubusercontent.com/ryzn-eu/OrionAI-Interface/e652bf80b7d323a9c81e66cd1f4481c05c864598/FileHub-Pro_1.0.14_all.oex) |
+| Orion DocSuite | `orion-doc` | 1.0.6 | [Scarica OEX](https://raw.githubusercontent.com/ryzn-eu/OrionAI-Interface/e652bf80b7d323a9c81e66cd1f4481c05c864598/OrionDocSuite_1.0.6_all.oex) |
+| Orion Shell | `orion-shell` | 1.3.4 | [Scarica OEX](https://raw.githubusercontent.com/ryzn-eu/OrionAI-Interface/e652bf80b7d323a9c81e66cd1f4481c05c864598/OrionShell_1.3.4_all.oex) |
+
+[Orion AI 0.2.2 per ARM64](https://media.githubusercontent.com/media/ryzn-eu/OrionAI-Interface/e652bf80b7d323a9c81e66cd1f4481c05c864598/OrionAI_0.2.2_arm64.oex) è il solo assistente, verificato staticamente. Il canale 1.6.10 di Orion OS 22 accetta `amd64` e `all`.
+
+## Verifiche e assistenza
+
+In una macchina virtuale con Orion OS 22, il timer Horizon ha scaricato la suite una volta e ha aggiornato i cinque componenti. Il secondo controllo non ha reinstallato nulla. La prova ha usato un canale isolato firmato con una chiave di test. Le dipendenze di sistema mancanti possono richiedere ulteriori download da Debian.
+
+[Dettagli del collaudo e della compilazione](https://github.com/ryzn-eu/OrionAI-Interface/blob/orion-os-v0.2.2/native/orion-os/COLLAUDO.md) · [Sorgenti](https://github.com/ryzn-eu/OrionAI-Interface/tree/orion-os-v0.2.2/native/orion-os)

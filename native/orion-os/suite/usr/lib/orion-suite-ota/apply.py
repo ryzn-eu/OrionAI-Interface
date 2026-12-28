@@ -31,7 +31,8 @@ def update(status):
     rows = json.loads(trusted(ROOT / 'index.json').read_text())
     if len(rows) != len(APPS) or {r['package'] for r in rows} != APPS:
         raise ValueError('Elenco applicazioni incompleto')
-    held = set(au.output(['/usr/bin/apt-mark', 'showhold']).split())
+    held = {n.split(':', 1)[0] for n in au.output(['/usr/bin/apt-mark', 'showhold']).split()
+            if ':' not in n or n.endswith((':amd64', ':all'))}
     planned = []
     blocked = False
     for row in rows:
@@ -67,11 +68,19 @@ def update(status):
         args = [*FLAGS, 'install', '--', *(path for row, path in planned)]
         apt = '/usr/bin/apt-get'
         sim = au.run([apt, '-s', *args], timeout=180)
-        if sim.returncode:
+        # A stale APT index may resolve a version whose .deb has left the mirror.
+        # Refresh before retrying such a download, never retry a running dpkg.
+        if sim.returncode or (STATE / 'refresh-index').exists():
             au.run([apt, '-o', 'Acquire::Retries=2', '-o', 'APT::Update::Error-Mode=any',
                     'update'], check=True, timeout=300)
             au.run([apt, '-s', *args], check=True, timeout=180)
-        au.run([apt, *args], check=True, stdin=subprocess.DEVNULL)
+            (STATE / 'refresh-index').unlink(missing_ok=True)
+        try:
+            au.run([apt, *args], check=True, stdin=subprocess.DEVNULL)
+        except subprocess.CalledProcessError:
+            au.audit()
+            (STATE / 'refresh-index').touch(mode=0o600)
+            raise
         au.audit()
         for row, path in planned:
             name = row['package']
@@ -107,6 +116,7 @@ def main():
             status['finished_at'] = int(time.time())
             au.atomic_json(STATE / 'status.json', status)
             print(json.dumps(status), flush=True)
+        (STATE / 'refresh-index').unlink(missing_ok=True)
         PENDING.unlink(missing_ok=True)
 
 

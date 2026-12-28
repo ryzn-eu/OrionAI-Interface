@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://auramusic-hrz-default-rtdb.europe-west1.firebasedatabase.app; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Orion OS 0.2.2 · Campi per Horizon Store</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#17243f;--sub:#4c607a;--blue:#1749ad;--line:#d8e1ee;--bg:#f4f7fc;--green:#006444;--paper:#fff}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{width:min(1120px,94%);margin:32px auto 48px}
+header{background:#0d2046;color:#fff;padding:26px 30px;border-radius:20px;display:flex;align-items:center;justify-content:space-between;gap:22px;flex-wrap:wrap}
+.brand{font-size:.77rem;letter-spacing:.13em;color:#93e5ff;font-weight:750;display:flex;align-items:center;gap:11px}
+.brand svg{height:28px;width:32px;overflow:visible}
+h1,h2,p{margin:0}
+h1{font-size:clamp(1.7rem,3.8vw,2.4rem);line-height:1.15;letter-spacing:-.04em;margin:12px 0 7px}
+h2{font-size:1.17rem;line-height:1.3;letter-spacing:-.025em}
+header p{color:#d0def5;font-size:.95rem}
+.grid{display:grid;grid-template-columns:minmax(0,1.66fr) minmax(295px,1fr);gap:20px;margin-top:20px;align-items:start}
+section,details{padding:21px 24px;border:1px solid var(--line);border-radius:16px;background:var(--paper);min-width:0}
+section+section,details{margin-top:16px}
+.intro,small,footer{color:var(--sub);font-size:.89rem}
+.intro{margin:6px 0 14px}
+a,button{transition:background .12s}
+button,a.download{font:650 .9rem/1.3 system-ui,sans-serif;cursor:pointer;display:inline-flex;justify-content:center;align-items:center;gap:7px;color:var(--blue);background:#eff4ff;border:1px solid #ccdafa;padding:10px 14px;border-radius:9px;text-decoration:none}
+button:hover{background:#dee9ff}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #7c96db;outline-offset:3px}
+a.download{background:#99ebff;color:#092751;padding:13px 20px;font-size:1rem;border:none}
+a.download:hover{background:#c9f8ff}
+button.primary{color:white;background:#194aa9;border-color:transparent}
+button.primary:hover{background:#103985}
+button:disabled{opacity:.64;cursor:progress}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:13px;align-items:center;padding:12px 0;border-top:1px solid #e6ecf5}
+.marked{border-top:none;background:#edf4ff;padding:14px;border-radius:12px;margin:6px 0}
+.marked+.row{border:none}
+.field{display:block;color:var(--sub);font-size:.82rem;font-weight:670;margin-bottom:4px}
+.value{font-size:.97rem;overflow-wrap:anywhere;white-space:pre-wrap;user-select:all;display:block}
+.code{font:500 .88rem/1.52 ui-monospace,Menlo,Consolas,monospace;letter-spacing:-.02em}
+.value:focus{outline:2px solid #82a2e3;outline-offset:3px}
+.copy{background:#fff;font-size:.84rem;min-width:76px;padding:8px 11px}
+.copy.ok{color:#12624b;border-color:#86c7ac;background:#eefff6}
+.policy{margin:10px 0 0;padding:13px 16px;border:1px solid #dfe7f1;border-radius:10px}
+.policy p{display:flex;align-items:center;font-size:.92rem;gap:10px}
+.policy p+p{margin-top:8px}
+.box{width:18px;height:18px;line-height:16px;flex:none;border:1.5px solid #8a9ab1;border-radius:4px;text-align:center}
+.on{background:#146049;color:white;font-size:14px;border-color:#146049}
+.policy b{margin-left:auto}
+.policy .yes{color:var(--green)}
+ol{padding:0;list-style:none;counter-reset:step;font-size:.94rem;margin:14px 0 0}
+li{position:relative;padding-left:34px}
+li+li{margin-top:15px}
+li:before{content:counter(step);counter-increment:step;position:absolute;left:0;top:0;width:24px;line-height:24px;text-align:center;border-radius:50%;font-weight:750;color:#20468b;background:#e6eeff;font-size:.86rem}
+.aside{padding:13px 14px;margin-top:16px;background:#fff6e2;color:#684300;font-size:.88rem;border-radius:9px;overflow-wrap:anywhere}
+code{font:500 .89em/1.5 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+.actions{display:flex;gap:9px;flex-wrap:wrap}
+#result{color:var(--ink);margin-top:12px;white-space:pre-line;font-size:.9rem;overflow-wrap:anywhere}
+#result:not(:empty){border-radius:9px;background:#eef3fb;padding:12px}
+#result.good{background:#ebfaf2;color:#09583f}
+#result.warn{background:#fff4df;color:#724607}
+#result.bad{background:#fff0ee;color:#8f2f25}
+summary{font-size:1.02rem;font-weight:650;cursor:pointer}
+details .row:first-of-type{margin-top:12px}
+footer{padding:18px 4px 0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:850px){.grid{grid-template-columns:1fr}main{margin-top:14px;width:min(94%,690px)}header{padding:23px}section,details{padding:18px}}
+@media(max-width:470px){body{font-size:15px}.row{gap:7px}.copy{padding:8px;min-width:59px}.value,.policy p{font-size:.9rem}.code{font-size:.81rem}section,details{padding:16px}.marked{padding:11px}.actions button{width:100%}.brand{font-size:.7rem;letter-spacing:.07em}}
+@media print{body,main,header{background:#fff;color:#111;width:100%;margin:0}header{padding:0 0 6px}.grid{display:block}.brand,header p{color:#234}h1{font-size:18pt}section,details{padding:10px 0;margin:0;border:none}button,a.download,#checks,footer{display:none}.row,li{break-inside:avoid}li+li{margin-top:4px}.row{padding:5px}.policy{padding:6px}.value,.code{font-size:10pt}.on{color:#096544}details>*{display:block}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div>
+  <div class="brand"><svg viewBox="0 0 36 32" aria-hidden="true"><circle cx="18" cy="16" r="13" fill="none" stroke="#88d8ff" stroke-width="2"/><path d="M1 25Q17 22 18 7Q19 22 35 25Q19 24 18 17Q17 24 1 25Z" fill="#fff"/></svg>ORION OS &nbsp;/&nbsp; HORIZON STORE</div>
+  <h1>Aggiornamento unificato 0.2.2</h1>
+  <p>Un OEX per cinque applicazioni &nbsp;·&nbsp; Orion OS 22 &nbsp;·&nbsp; amd64 &nbsp;·&nbsp; 169,9 MB</p>
+</div>
+<a class="download" href="https://github.com/ryzn-eu/OrionAI-Interface/raw/e652bf80b7d323a9c81e66cd1f4481c05c864598/OrionSuite-OTA_0.2.2_amd64.oex" rel="noreferrer" target="_blank"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Scarica l’OEX</a>
+</header>
+<noscript><p>Apri Campi-Horizon-Store.txt per leggere i valori senza JavaScript.</p></noscript>
+<div class="grid">
+<div>
+<section>
+<h2>Campi da copiare nel CMR</h2>
+<p class="intro">Apri <strong>Repo automatici → Nuova app</strong>. Inserisci una sola scheda.</p>
+<div id="mainFields"></div>
+<div class="policy">
+<p><span class="box on" aria-hidden="true">✓</span>Installa anche se assente <b class="yes">Sì</b></p>
+<p><span class="box" aria-hidden="true"></span>Registra nuove app nel Bloom <b>No</b></p>
+</div>
+<p class="intro" style="margin:12px 0 0">Lascia vuoto <strong>URL icona</strong>. Il CMR ricava ID e versione dall’archivio selezionato.</p>
+</section>
+<section>
+<h2>Dati dell’archivio</h2>
+<p class="intro">Se richiesti dal CMS, i valori devono coincidere esattamente.</p>
+<div id="technical"></div>
+</section>
+<details><summary>Note di rilascio da copiare</summary><div id="notes"></div></details>
+</div>
+<aside>
+<section>
+<h2>Come inoltrare l’aggiornamento</h2>
+<ol>
+<li>Seleziona l’OEX locale e premi <strong>Salva app nel repo</strong>. Conserva Kernel Shield 1.1.3 e gli altri aggiornamenti attivi.</li>
+<li>Firma con la chiave di produzione già in uso. Nel CMR desktop scegli <strong>Esporta repo firmato + OEX configurazione</strong>.</li>
+<li>Nel CMS pubblica il <strong>manifest firmato</strong> sul canale esistente. Nel flusso manuale carica solo <code>horizon-updates.json</code> nel nodo <code>/horizonStore/v1/ota/manifest</code>.</li>
+<li>Verifica il canale. I PC configurati controllano gli aggiornamenti all’avvio e poi circa ogni cinque minuti.</li>
+</ol>
+<div class="aside">La revisione deve superare quella attiva. Il salvataggio locale della scheda non avvia la distribuzione.</div>
+</section>
+<section id="checks">
+<h2>Controlla la pubblicazione</h2>
+<p class="intro">Leggi il canale pubblico o confronta il JSON firmato con il canale prima di pubblicare. Il file rimane sul dispositivo.</p>
+<div class="actions">
+<button type="button" class="primary" id="check">Verifica canale</button>
+<button type="button" id="select">Controlla JSON</button>
+<input id="file" type="file" accept=".json,application/json" hidden>
+</div>
+<div id="result" role="status" aria-live="polite"></div>
+<p class="intro" style="margin:12px 0 0">Usa un browser aggiornato con supporto Ed25519. La verifica è in sola lettura. Non serve la chiave privata.</p>
+</section>
+<details><summary>URL repo già configurato</summary>
+<p class="intro">Conserva l’indirizzo del manifest. Usa il link RAW solo nel campo di download dell’OEX.</p><div id="repoField"></div>
+</details>
+</aside>
+</div>
+<footer>Orion AI 0.2.2 &nbsp;·&nbsp; Desktop 1.0.57 &nbsp;·&nbsp; FileHub Pro 1.0.14 &nbsp;·&nbsp; DocSuite 1.0.6 &nbsp;·&nbsp; Shell 1.3.4</footer>
+<div id="feedback" aria-live="polite" class="sr"></div>
+</main>
+<script>
+'use strict';
+const row = {
+  "package": "orion-suite-ota",
+  "version": "0.2.2",
+  "arch": "amd64",
+  "name": "Orion OS · Assistente e aggiornamento unificato",
+  "url": "https://github.com/ryzn-eu/OrionAI-Interface/raw/e652bf80b7d323a9c81e66cd1f4481c05c864598/OrionSuite-OTA_0.2.2_amd64.oex",
+  "icon": "",
+  "sha256": "37890d0b0ca3260a3e0463f087255e05acfb1ba7c85f6e3229a7cf84a878ad4e",
+  "size": 169851072,
+  "install_if_missing": true,
+  "show_in_bloom": false
+};
+const direct = 'https://media.githubusercontent.com/media/ryzn-eu/OrionAI-Interface/e652bf80b7d323a9c81e66cd1f4481c05c864598/OrionSuite-OTA_0.2.2_amd64.oex';
+const repo = 'https://auramusic-hrz-default-rtdb.europe-west1.firebasedatabase.app/horizonStore/v1/ota/manifest.json';
+const key = 'MCowBQYDK2VwAyEAQVGDBAn8ZmWMd9bJmDJRL0k/sxLF2CFXKmH1ZLHuG8M=';
+const baseline = 1797609028531;
+const kernel = 'orion-kernel-shield-dirtywrap';
+const note = 'Installa Orion AI e aggiorna Orion Desktop, FileHub Pro, DocSuite e Orion Shell se presenti. Un clic fuori dal pannello o sulla stessa icona lo nasconde. Con la puntina puoi tenere Orion in primo piano e continuare a lavorare. Disattivandola, il pannello si nasconde. Il richiamo vocale è facoltativo.';
+const get = id=>document.getElementById(id);
+function field(place,label,value,{code=true,main=false}={}){
+  const line=document.createElement('div'), content=document.createElement('div'), title=document.createElement('span'), text=document.createElement('span'), button=document.createElement('button');
+  line.className='row'+(main?' marked':'');
+  title.className='field';
+  title.textContent=label;
+  text.className='value'+(code?' code':'');
+  text.textContent=String(value);
+  text.tabIndex=0;
+  button.textContent='Copia';
+  button.className='copy';
+  button.type='button';
+  button.setAttribute('aria-label','Copia '+label);
+  button.onclick=async()=>{
+    let copied=false;
+    try{await navigator.clipboard.writeText(text.textContent);copied=true}
+    catch{
+      const select=window.getSelection();
+      select.removeAllRanges();
+      select.selectAllChildren(text);
+      try{copied=document.execCommand('copy')}catch{}
+    }
+    button.textContent=copied?'Copiato':'Ctrl+C';
+    button.classList.toggle('ok',copied);
+    get('feedback').textContent=copied?label+' copiato':'Testo selezionato. Premi Ctrl+C.';
+    setTimeout(()=>{button.textContent='Copia';button.classList.remove('ok')},1900)
+  };
+  content.append(title,text);
+  line.append(content,button);
+  get(place).append(line);
+}
+field('mainFields','Link diretto download · GitHub RAW',row.url,{main:true});
+field('mainFields','Nome app',row.name,{code:false});
+field('mainFields','Archivio locale OEX / DEB',row.url.split('/').pop());
+field('technical','ID pacchetto DEB',row.package);
+field('technical','Versione Debian',row.version);
+field('technical','Architettura',row.arch);
+field('technical','Dimensione in byte',row.size);
+field('technical','SHA-256',row.sha256);
+field('notes','Descrizione',note,{code:false});
+field('repoField','URL repo (manifest HTTPS)',repo);
+const maxBytes=2*1024*1024;
+const otherPackages=['orion-ai','orion-desktop-environment','filehub-pro','orion-doc','orion-shell'];
+const decode=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
+function message(type,value){get('result').className=type;get('result').textContent=value}
+function check(condition,reason){if(!condition)throw Error(reason)}
+const validURL=s=>{
+  if(typeof s!=='string'||s.length>4096||/[\x00-\x20]/.test(s))return false;
+  try{const u=new URL(s);return u.protocol==='https:'&&u.hostname&&!u.username&&!u.password&&!u.hash}catch{return false}
+};
+function validate(manifest){
+  const now=Math.floor(Date.now()/1000);
+  check(manifest?.schema===1&&Number.isSafeInteger(manifest.revision)&&manifest.revision>0,'Revisione o schema incompatibile.');
+  check(Number.isSafeInteger(manifest.expires)&&manifest.expires>now&&manifest.expires<=now+366*86400,'Manifest scaduto o data non valida. Controlla anche l’orologio del PC.');
+  check(Array.isArray(manifest.packages)&&manifest.packages.length<=500,'Elenco pacchetti non valido.');
+  const ids=new Set();
+  for(const p of manifest.packages){
+    check(typeof p?.package==='string'&&/^[a-z0-9][a-z0-9+.\-]{1,127}$/.test(p.package)&&!ids.has(p.package),'Pacchetto non valido o duplicato.');
+    ids.add(p.package);
+    check(!['orion-tool','orion-distribution-tools','orion-system-image','horizon-update-repository'].includes(p.package),'È presente un pacchetto riservato.');
+    check(typeof p.version==='string'&&/^[0-9][0-9A-Za-z.+:~\-]{0,127}$/.test(p.version)&&typeof p.sha256==='string'&&/^[0-9a-f]{64}$/.test(p.sha256),'Versione o SHA-256 non validi.');
+    check(validURL(p.url)&&(!p.icon||validURL(p.icon))&&typeof p.name==='string'&&p.name.length>=1&&p.name.length<=120,'URL o nome non valido.');
+    check(['all','amd64'].includes(p.arch)&&typeof p.install_if_missing==='boolean'&&typeof p.show_in_bloom==='boolean'&&Number.isSafeInteger(p.size)&&p.size>0&&p.size<=4000000000,'Politica, architettura o dimensione incompatibile.');
+  }
+}
+async function verified(text){
+  check(new TextEncoder().encode(text).length<=maxBytes,'Il manifest supera i 2 MiB.');
+  let env;
+  try{env=JSON.parse(text)}catch{throw Error('Il file non è un JSON valido.')}
+  check(env?.algorithm==='Ed25519'&&typeof env.signature==='string'&&typeof env.payload==='string','Serve il file horizon-updates.json firmato dal CMR.');
+  check(globalThis.crypto?.subtle,'Apri la scheda in un browser aggiornato con Web Crypto.');
+  let pub;
+  try{pub=await crypto.subtle.importKey('spki',decode(key),{name:'Ed25519'},false,['verify'])}
+  catch{throw Error('Questo browser non supporta la verifica Ed25519. Usa un browser aggiornato.')}
+  let payload,signature;
+  try{
+    check([env.payload,env.signature].every(s=>s.length%4===0&&/^[A-Za-z0-9+\/]*={0,2}$/.test(s)),'Base64 non valido.');
+    payload=decode(env.payload);signature=decode(env.signature)
+  }catch{throw Error('La busta firmata è incompleta o danneggiata.')}
+  check(signature.length===64&&await crypto.subtle.verify('Ed25519',pub,signature,payload),'Firma non valida per il canale di produzione. Non pubblicare questo file.');
+  const manifest=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(payload));
+  validate(manifest);
+  return manifest;
+}
+function suiteMatches(r){
+  return !!r&&[row.url,direct].includes(r.url)&&['version','arch','size','sha256','install_if_missing','show_in_bloom'].every(k=>r[k]===row[k]);
+}
+const find=(m,id)=>m.packages.find(p=>p.package===id);
+function suitePolicy(m){
+  check(suiteMatches(find(m,row.package)),'I dati di orion-suite-ota non corrispondono alla scheda 0.2.2. Controlla link, versione, dimensione, SHA-256 e opzioni.');
+  check(!m.packages.some(p=>otherPackages.includes(p.package)),'Sono presenti anche schede singole delle applicazioni. Rivedi il piano di aggiornamento.');
+  check(find(m,kernel),'Manca la scheda Kernel Shield. Verifica gli aggiornamenti esistenti.');
+}
+function compareCandidate(proposed,current){
+  check(proposed.revision>current.revision,'Revisione troppo bassa. Deve essere superiore a '+current.revision+'. Sincronizza il CMR e firma di nuovo.');
+  check(!find(current,row.package)||suiteMatches(find(current,row.package)),'Sul canale è già presente una versione o configurazione diversa della suite. Verificala prima di sostituirla.');
+  suitePolicy(proposed);
+  for(const old of current.packages){
+    if(old.package===row.package)continue;
+    const next=find(proposed,old.package);
+    check(next&&Object.keys(old).every(k=>old[k]===next[k]),'Scheda esistente modificata o assente. Ricontrolla '+old.package+'.');
+  }
+  check(proposed.packages.every(p=>p.package===row.package||find(current,p.package)),'Il file aggiunge altre schede oltre alla suite. Verifica il contenuto.');
+}
+async function remote(){
+  let response;
+  try{response=await fetch(repo,{cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(20000)})}
+  catch{throw Error('Canale non raggiungibile. Controlla la rete o le restrizioni del browser e riprova.')}
+  check(response.ok,'Il canale ha risposto con errore HTTP '+response.status+'.');
+  const current=await verified(await response.text());
+  check(current.revision>=baseline,'Revisione del canale precedente a quella di riferimento. Verifica il repository.');
+  return current;
+}
+async function run(file=null){
+  get('check').disabled=get('select').disabled=true;
+  message('','Verifica della firma in corso…');
+  try{
+    let proposed;
+    if(file){
+      check(file.size>0&&file.size<=maxBytes,'Scegli il JSON firmato, massimo 2 MiB.');
+      proposed=await verified(await file.text());
+    }
+    const current=await remote();
+    const suite=find(current,row.package);
+    const head='Canale firmato · revisione '+current.revision+'\n';
+    if(proposed){
+      compareCandidate(proposed,current);
+      message('good','Firma verificata · revisione '+proposed.revision+'\nSuite 0.2.2 presente. Le schede attive sono conservate. Il file è pronto per il CMS. Nessuna pubblicazione è stata eseguita.');
+    }else if(!suite){
+      const k=find(current,kernel);
+      message('warn',head+'La suite non compare nel manifest.'+(k?' Kernel Shield '+k.version+' presente.':' Verifica anche Kernel Shield.')+'\nLa nuova revisione deve superare '+current.revision+'.');
+    }else{
+      suitePolicy(current);
+      message('good',head+'Orion Suite 0.2.2 è pubblicata. Kernel Shield '+find(current,kernel).version+' presente. La verifica riguarda il canale e non lo stato dei singoli PC.');
+    }
+  }catch(err){message('bad',err.message||'Verifica non riuscita.')}
+  finally{get('check').disabled=get('select').disabled=false}
+}
+get('check').onclick=()=>run();
+get('select').onclick=()=>get('file').click();
+get('file').onchange=event=>{
+  const file=event.target.files?.[0];
+  event.target.value='';
+  if(file)run(file)
+};
+</script>
+</body>
+</html>

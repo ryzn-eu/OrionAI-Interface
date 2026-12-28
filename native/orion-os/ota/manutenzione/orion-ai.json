@@ -1,0 +1,12 @@
+{
+  "package": "orion-ai",
+  "version": "0.2.2",
+  "arch": "amd64",
+  "name": "Orion AI",
+  "url": "https://media.githubusercontent.com/media/ryzn-eu/OrionAI-Interface/e652bf80b7d323a9c81e66cd1f4481c05c864598/OrionAI_0.2.2_amd64.oex",
+  "icon": "",
+  "sha256": "096a7292c4167f730b406f4ac5bad3458f089da82eb67578a5b46a28ef40a282",
+  "size": 164731368,
+  "install_if_missing": true,
+  "show_in_bloom": true
+}

@@ -1,0 +1,12 @@
+{
+  "package": "filehub-pro",
+  "version": "1.0.14",
+  "arch": "all",
+  "name": "FileHub Pro",
+  "url": "https://raw.githubusercontent.com/ryzn-eu/OrionAI-Interface/e652bf80b7d323a9c81e66cd1f4481c05c864598/FileHub-Pro_1.0.14_all.oex",
+  "icon": "",
+  "sha256": "b4284a166a0c4685438f8909134edfd3eebf792ea4d42071401b7ff17932676b",
+  "size": 557420,
+  "install_if_missing": false,
+  "show_in_bloom": false
+}

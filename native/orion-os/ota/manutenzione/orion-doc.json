@@ -1,0 +1,12 @@
+{
+  "package": "orion-doc",
+  "version": "1.0.6",
+  "arch": "all",
+  "name": "Orion DocSuite",
+  "url": "https://raw.githubusercontent.com/ryzn-eu/OrionAI-Interface/e652bf80b7d323a9c81e66cd1f4481c05c864598/OrionDocSuite_1.0.6_all.oex",
+  "icon": "",
+  "sha256": "2be07c67730aaa952960bba766fdf50b7af5837e62c6810ce616eac4efdc07ec",
+  "size": 613248,
+  "install_if_missing": false,
+  "show_in_bloom": false
+}

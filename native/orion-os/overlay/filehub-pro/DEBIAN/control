@@ -7,7 +7,7 @@ Architecture: all
 Depends: iproute2, avahi-utils, avahi-daemon, xdg-desktop-portal (>= 1.17), xdg-desktop-portal-gtk, orion-archive (>= 1.0.0) | file-roller, python3 (>= 3.9), python3-gi, gir1.2-gtk-3.0, gir1.2-webkit2-4.1, xdg-utils, libglib2.0-bin, libx11-6, udisks2, gvfs, gvfs-backends, gvfs-fuse, fuse3, dbus-user-session | dbus-x11, polkitd, lxpolkit | mate-polkit | policykit-1-gnome
 Maintainer: Horizon Desktop <desktop@localhost>
 Recommends: orion-ai (>= 0.2.2), usbutils
-Suggests: horizon-id
+Suggests: horizon-id, orion-vm
 Description: FileHub Pro graphical desktop file manager
  Local desktop file manager with tabbed navigation, preview, search,
  file operations, storage overview and a dark glass interface.

@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess as sp
@@ -41,10 +42,13 @@ def build(release, staging):
             with p.open('rb') as stream:
                 checksum = hashlib.file_digest(stream, 'md5').hexdigest()
             print(checksum, ' '+str(p.relative_to(tree)), file=sums)
+    epoch = int(os.environ.get('SOURCE_DATE_EPOCH', '1798476830'))
     for p in [tree,*tree.rglob('*')]:
         p.chmod(0o755 if p.is_dir() or p in [tree/'DEBIAN/postinst',tree/'DEBIAN/postrm'] else 0o644)
+        os.utime(p,(epoch,epoch))
     target=release/'OrionSuite-OTA_0.2.2_amd64.oex'
-    sp.run(['dpkg-deb','--root-owner-group','-Znone','-b',tree,target],check=True)
+    sp.run(['dpkg-deb','--root-owner-group','-Znone','-b',tree,target],check=True,
+           env=dict(os.environ,SOURCE_DATE_EPOCH=str(epoch)))
     target.chmod(0o644)
 
 

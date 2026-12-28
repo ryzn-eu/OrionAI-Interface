@@ -1,0 +1,12 @@
+{
+  "package": "orion-shell",
+  "version": "1.3.4",
+  "arch": "all",
+  "name": "Orion Shell",
+  "url": "https://raw.githubusercontent.com/ryzn-eu/OrionAI-Interface/e652bf80b7d323a9c81e66cd1f4481c05c864598/OrionShell_1.3.4_all.oex",
+  "icon": "",
+  "sha256": "768a05f5ef23fa33c83eceaf9079529e2f38ec10dd7dc21ab432ec2b8d409c89",
+  "size": 825668,
+  "install_if_missing": false,
+  "show_in_bloom": false
+}

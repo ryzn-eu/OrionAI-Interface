@@ -2,7 +2,7 @@
 set -eu
 case "$1" in
     purge|remove)
-        rm -f /var/lib/orion-suite-ota/pending
+        rm -f /var/lib/orion-suite-ota/pending /var/lib/orion-suite-ota/refresh-index
         deb-systemd-helper disable orion-suite-ota.service >/dev/null || true
         if [ -d /run/systemd/system ]; then systemctl daemon-reload || true; fi
         if [ "$1" = purge ]; then
