@@ -1,0 +1,2 @@
+OrionSuite-OTA_*.oex filter=lfs diff=lfs merge=lfs -text
+OrionAI_*.oex filter=lfs diff=lfs merge=lfs -text
