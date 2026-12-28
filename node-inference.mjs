@@ -86,7 +86,7 @@ export async function generate(options) {
       accessToken: token,
       model: mediaModels[mode],
       provider: "fal-ai",
-      inputs: history.at(-1).text,
+      inputs: history.at(-1).text + (options.guide ? "\n" + options.guide : ""),
     };
     const blob = await (video ? textToVideo : textToImage)(args, { signal });
     if (

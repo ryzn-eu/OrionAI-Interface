@@ -1,4 +1,4 @@
-import { active, installLocale, t, confirmUI } from "./i18n/ui.js";
+import { active, installLocale, confirmUI } from "./i18n/ui.js";
 import { installVoice } from "./voice.js";
 import { install } from "./workspace.js";
 import { context, conversation } from "./models.js";
@@ -98,7 +98,7 @@ createIcons({ icons });
 const form = $("cmdInput"),
   panel = $("panel"),
   modal = $("modal");
-let dev = false,
+let shortcut = "",
   publishing = false,
   user = null,
   ready = false,
@@ -129,6 +129,7 @@ const styles = {
 };
 const templates = [
   [
+    "app",
     CodeXml,
     "Crea app",
     "Progetta una dashboard per monitorare le spese mensili.",
@@ -136,6 +137,7 @@ const templates = [
     "chat",
   ],
   [
+    "image",
     Image,
     "Genera un’immagine",
     "Una città sospesa tra le nuvole, in stile rétro futurista.",
@@ -143,6 +145,7 @@ const templates = [
     "image",
   ],
   [
+    "write",
     PenLine,
     "Scrivi un testo",
     "Trasforma i miei appunti in una presentazione convincente.",
@@ -150,6 +153,7 @@ const templates = [
     "chat",
   ],
   [
+    "video",
     Video,
     "Crea un video",
     "Una camera sorvola un lago alpino al tramonto.",
@@ -157,6 +161,7 @@ const templates = [
     "video",
   ],
   [
+    "analyze",
     Orbit,
     "Analizza un problema",
     "Confronta due strategie e valuta costi, rischi e benefici.",
@@ -164,13 +169,22 @@ const templates = [
     "chat",
   ],
   [
+    "plan",
     Zap,
     "Organizza la giornata",
     "Crea un piano realistico partendo da queste priorità.",
     "fast",
     "chat",
   ],
-];
+].map(([id, icon, title, example, model, mode]) => ({
+  id,
+  icon,
+  title,
+  example,
+  model,
+  mode,
+}));
+const shortcutById = new Map(templates.map((item) => [item.id, item]));
 const id = () => crypto.randomUUID();
 let toastId;
 function toast(text) {
@@ -266,7 +280,8 @@ async function initialize(account) {
   }
 }
 function update() {
-  $("devBadge").hidden = !dev;
+  const selected = shortcutById.get(shortcut);
+  const dev = shortcut === "app";
   $("mark").replaceChildren(createElement(styles[key][0]));
   $("mark").style.color = styles[key][1];
   $("modelName").textContent = mediaModels[mode]
@@ -308,15 +323,25 @@ function update() {
       "aria-pressed",
       String(b.dataset.key === key && !mediaModels[mode]),
     );
-  $("btnSend").replaceChildren(createElement(job ? Square : ArrowUp));
-  $("btnSend").setAttribute("aria-label", job ? "Interrompi" : "Invia");
+  const sendButton = $("btnSend");
+  sendButton.replaceChildren(
+    createElement(job ? Square : selected?.icon || ArrowUp),
+  );
+  sendButton.dataset.shortcut = job ? "" : shortcut;
+  sendButton.title = job ? "Interrompi" : selected?.title || "Invia";
+  sendButton.setAttribute("aria-label", job ? "Interrompi" : "Invia");
+  for (const entry of document.querySelectorAll("#prompts button,#builder"))
+    entry.setAttribute(
+      "aria-pressed",
+      String(entry.dataset.shortcut === shortcut),
+    );
 }
-function choose(k, m = "chat") {
-  if (dev) newChat();
+function choose(k, m = "chat", intent = mediaModels[m] ? m : "") {
+  shortcut = intent;
   key = k;
   mode = m;
   if (mediaModels[m]) attachment = null;
-  remember("key", key);
+  if (!intent) remember("key", key);
   close();
   update();
 }
@@ -329,19 +354,24 @@ for (const [k, p] of Object.entries(profiles)) {
   $("cards").append(b);
 }
 let offset = 0;
+function activateShortcut(id) {
+  const entry = shortcutById.get(id);
+  if (!entry || job) return;
+  choose(entry.model, entry.mode, id);
+  form.focus();
+}
 function suggestions() {
   $("prompts").replaceChildren();
-  for (const [icon, title, text, k, m] of templates.slice(offset, offset + 3)) {
-    const b = button("", () => {
-      if (title === "Crea app") return startDev();
-      choose(k, m);
-      form.value = t(text);
-      form.focus();
-      form.select();
-    });
+  for (const { id, icon, title, example } of templates.slice(
+    offset,
+    offset + 3,
+  )) {
+    const b = button("", () => activateShortcut(id));
+    b.dataset.shortcut = id;
+    b.setAttribute("aria-pressed", String(id === shortcut));
     const label = node("b", null, "row");
     label.append(createElement(icon), title);
-    b.append(label, node("span", text));
+    b.append(label, node("span", example));
     $("prompts").append(b);
   }
 }
@@ -445,7 +475,8 @@ function settings() {
     panel.append(button("Riprova sincronizzazione", () => initialize(user)));
 }
 function newChat() {
-  dev = false;
+  if (shortcut) mode = "chat";
+  shortcut = "";
   close();
   current = null;
   $("conversation").hidden = true;
@@ -461,11 +492,19 @@ function newChat() {
 }
 $("new").onclick = $("fresh").onclick = newChat;
 function openChat(s) {
-  dev = !!s.dev;
-  if (dev) {
-    key = "mostro";
-    mode = "chat";
-  }
+  const previous = shortcut;
+  const entry = shortcutById.get(s.shortcut ?? (s.dev ? "app" : ""));
+  shortcut = entry?.id || "";
+  if (entry) {
+    key =
+      s.shortcutModel && Object.hasOwn(profiles, s.shortcutModel)
+        ? s.shortcutModel
+        : entry.model;
+    mode = entry.mode;
+  } else if (previous) mode = "chat";
+  // Older DEV threads contained an artificial opening turn.
+  if (s.dev && s.messages[0]?.time === "DEV" && s.messages[0].sender === "ai")
+    s.messages.shift();
   close();
   current = s;
   $("home").hidden = true;
@@ -757,13 +796,15 @@ function render() {
     if (m.sender === "user") row.textContent = m.text;
     else {
       const body = node("div");
-      if (m.time === "DEV") body.className = "devWelcome";
       const source =
-        dev &&
+        (m.appSource ?? current.dev) &&
         m.text.match(
           /```(?:tsx|jsx|typescript|javascript|js|ts)?[ \t]*\r?\n([\s\S]*?)```/i,
         );
-      const project = source && /function\s+App\s*\(/.test(source[1]);
+      const project =
+        source &&
+        /function\s+App\s*\(/.test(source[1]) &&
+        !/^\s*(?:import|export)\s/m.test(source[1]);
       body.innerHTML = markdown(
         project ? m.text.replace(source[0], "") : m.text,
       );
@@ -973,10 +1014,10 @@ async function send(voice = false) {
     modelType: "Tu",
     mediaPrompt: media,
   };
-  if (chat.dev && !state.chats.includes(chat)) {
-    chat.title = raw.slice(0, 55);
-    state.chats.unshift(chat);
-  }
+  chat.shortcut = shortcut;
+  chat.shortcutModel = key;
+  const building = shortcut === "app";
+  if (building && !chat.project) chat.project = id();
   chat.messages.push(human);
   commit("chats", chat);
   openChat(chat);
@@ -1001,7 +1042,7 @@ async function send(voice = false) {
   };
   const steps = [];
   const coding =
-    !!chat.dev ||
+    building ||
     (key === "mostro" &&
       /\b(app|html|codice|sito|gioco|script|pagina)\b/i.test(text));
   const task =
@@ -1033,8 +1074,8 @@ async function send(voice = false) {
       voice,
       language,
       history,
-      dev: !!chat.dev,
-      debate: !chat.dev && kind === "chat" && debate,
+      shortcut: chat.shortcut,
+      debate: !building && kind === "chat" && debate,
       activity: true,
       signal,
       progress,
@@ -1045,7 +1086,13 @@ async function send(voice = false) {
     signal.throwIfAborted();
     if (!state.chats.includes(chat)) return;
     if (!reply.text?.trim()) throw Error("Risposta vuota. Riprova.");
-    const m = { sender: "ai", modelType: label, text: reply.text, time: now() };
+    const m = {
+      sender: "ai",
+      modelType: label,
+      text: reply.text,
+      time: now(),
+      appSource: building,
+    };
     if (media && !reply.blob) {
       human.mediaPrompt = false;
       m.modelType = "Orion";
@@ -1113,28 +1160,7 @@ fetch(apiOrigin + "/api/health")
   })
   .catch(() => {});
 
-$("builder").onclick = startDev;
-function startDev() {
-  if (job) return toast("Attendi la risposta oppure interrompi la richiesta.");
-  newChat();
-  const chat = {
-    id: "sess_" + id(),
-    title: "Nuova app",
-    dev: true,
-    project: id(),
-    date: new Date().toLocaleDateString(language),
-    messages: [
-      {
-        sender: "ai",
-        modelType: "Orion Magicants",
-        time: "DEV",
-        text: "## Che app vuoi creare?\nDescrivi a chi serve, le azioni principali e i dati da salvare. Se hai uno stile in mente, indicamelo.\n\nPer esempio, «Crea un gestore delle spese con categorie, grafico mensile e budget».\n\nPreparerò un’anteprima React con un modulo Rust. Quando pubblichi, Cloudflare salva i dati separatamente per ogni browser.",
-      },
-    ],
-  };
-  openChat(chat);
-  form.focus();
-}
+$("builder").onclick = () => activateShortcut("app");
 let hostReady;
 function loadHost() {
   if (!hostReady)

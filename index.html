@@ -9,9 +9,9 @@
     <meta name="theme-color" content="#0a0b14" />
     <title>Orion AI · Horizon</title>
     <link rel="icon" href="/orion.png" />
-    <link rel="stylesheet" href="/studio.css?v=15" />
+    <link rel="stylesheet" href="/studio.css?v=16" />
     <link rel="preload" href="/aurora.webp" as="image" />
-    <script type="module" src="/dist/orion.js?v=17"></script>
+    <script type="module" src="/dist/orion.js?v=18"></script>
   </head>
   <body>
     <div id="shade"></div>
@@ -27,7 +27,7 @@
       </button>
       <nav>
         <button id="codex"><i data-lucide="code-xml"></i>OrionCodex</button>
-        <button id="builder"><i data-lucide="square-pen"></i>Crea app</button>
+        <button id="builder" data-shortcut="app"><i data-lucide="square-pen"></i>Crea app</button>
         <button data-panel="search">
           <i data-lucide="search"></i>Cerca nelle chat
         </button>
@@ -65,7 +65,7 @@
           <i data-lucide="panel-left"></i>
         </button>
         <button id="pick" aria-label="Scegli modello">
-          <span id="mark"></span><b id="modelName">Orion Flash</b><span id="devBadge" hidden>DEV</span
+          <span id="mark"></span><b id="modelName">Orion Flash</b
           ><i data-lucide="chevron-down"></i>
         </button>
         <div class="right">

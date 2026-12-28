@@ -1066,7 +1066,6 @@ main:has(#codexPanel) #menu{order:-1}
 #voiceText{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
 #voiceSkip{font-size:12px;padding:6px 10px;background:#ffffff0d}
 @media(max-width:480px){.tools #voice{padding:5px}.tools #debate{font-size:0;gap:0}}
-#devBadge{background:#123a30;border:1px solid #33735c;color:#6ef2a7;letter-spacing:1px;font:700 11px/1.2 monospace;padding:4px 7px;border-radius:7px}
 .devProject{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;border:1px solid #ffffff20;background:#141522;border-radius:18px;padding:16px;margin-block:14px}
 .devProject strong{font-size:13px;color:#bce6d0}
 .devBar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
@@ -1076,7 +1075,6 @@ main:has(#codexPanel) #menu{order:-1}
 .devProject pre{max-height:430px;overflow:auto}
 .devProject small{color:#b6b6ce}
 .devProject small:empty{display:none}
-@media(max-width:500px){#pick:has(#devBadge:not([hidden])){gap:4px;font-size:13px}#devBadge{padding:3px 4px;font-size:10px}}
 #policies,.policies{display:flex;flex-wrap:wrap;gap:6px 12px;padding:10px 8px 3px;border-top:1px solid var(--line);font-size:11px}
 #policies a,.policies a,.legalCopy a{color:#bab6d8;text-decoration:none}
 #policies a:hover,.policies a:hover,.legalCopy a:hover{text-decoration:underline;color:white}
@@ -1093,3 +1091,9 @@ html[dir=rtl] .message{unicode-bidi:plaintext}
 #cards small,#prompts b,#prompts span,.welcome h1{overflow-wrap:anywhere}
 @media(max-width:870px){html[dir=rtl] aside{inset:0 0 0 auto}}
 @media(max-width:540px){#localeCode{font-size:10px;padding:4px 6px}#pick{flex-shrink:1;min-width:0}#modelName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#trial{display:none}.right{flex-shrink:0}}
+
+#btnSend[data-shortcut="app"]{background:#64e6ac;color:#072e23;border:1px solid #9af4c9}
+#btnSend[data-shortcut="app"]:hover{background:#91f5c7}
+#btnSend[data-shortcut="app"] svg{stroke-width:2.5}
+#prompts button[aria-pressed=true]{border-color:#b69bff;background:#8871ee20}
+#prompts button[data-shortcut=app][aria-pressed=true],#builder[aria-pressed=true]{color:#79eabd;border-color:#64e6ac85;background:#64e6ac10}

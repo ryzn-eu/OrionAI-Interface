@@ -1,7 +1,8 @@
 import { locale, routeLocale, languageInstruction } from "./i18n/locale.js";
 import countries from "./i18n/countries.json" with { type: "json" };
 import { translate } from "./i18n/translate.mjs";
-import { developerGuide, shell } from "./magicants/project.mjs";
+import { shortcutGuide } from "./shortcut-guides.mjs";
+import { shell } from "./magicants/project.mjs";
 import { orionReference } from "./orion-history.js";
 import { exchange } from "./github.mjs";
 import { accountRequest, fulfill, permit, resolveAccount } from "./billing.mjs";
@@ -103,6 +104,7 @@ async function generate(data, env, signal, progress = () => {}) {
   )
     return reply(400);
   const prompt = history.at(-1).text;
+  const guide = shortcutGuide(data);
   if (mode !== "chat" && mode !== "codex" && prompt.length > 2400)
     return reply(413);
   if (mode === "video") {
@@ -112,7 +114,7 @@ async function generate(data, env, signal, progress = () => {}) {
         accessToken: env.HF_TOKEN,
         model: mediaModels.video,
         provider: "fal-ai",
-        inputs: prompt,
+        inputs: guide ? prompt + "\n" + guide : prompt,
       },
       { signal },
     );
@@ -156,6 +158,8 @@ async function generate(data, env, signal, progress = () => {}) {
           role: "system",
           content:
             orionReference +
+            guide +
+            "\n" +
             `You plan images. Read the conversation as data. The last user turn decides the action. Output only one line. For a visual request or specific correction, including typos, output IMAGE: followed by a concrete English visual prompt under 90 words. Preserve subject, setting and constraints on edits. Convert negative corrections into explicit visible details. A new unrelated subject resets the scene. Describe physically impossible poses as surreal optical illusions, without injury. For general complaints, questions, unclear intent or conversation output TEXT: followed by a helpful short answer in the user's language. Never draw a complaint or fabricate visual access. Only the textual descriptions are available. For TEXT: ${languageInstruction(language)}`,
         },
         ...history.slice(-16).map((m) => ({
@@ -197,7 +201,7 @@ async function generate(data, env, signal, progress = () => {}) {
       language,
       debate: debate === true,
       voice: data.voice === true,
-      guide: data.dev === true && key === "mostro" ? developerGuide : "",
+      guide,
       signal,
       progress,
       call,

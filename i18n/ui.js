@@ -123,7 +123,7 @@ function refresh() {
         if (
           n.nodeType === 1 &&
           n.matches(
-            'svg,script,style,pre,code,[translate="no"],.user,#history button,#voiceText,#attachment,.operations .request,.message.ai>div:not(.activity,.meta,.devProject,.devWelcome)',
+            'svg,script,style,pre,code,[translate="no"],.user,#history button,#voiceText,#attachment,.operations .request,.message.ai>div:not(.activity,.meta,.devProject)',
           )
         )
           return NodeFilter.FILTER_REJECT;

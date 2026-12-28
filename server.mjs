@@ -1,3 +1,4 @@
+import { shortcutGuide } from "./shortcut-guides.mjs";
 import { locale, routeLocale } from "./i18n/locale.js";
 import { publisher } from "./publish.mjs";
 import { createServer } from "node:http";
@@ -63,6 +64,7 @@ export function normalize(data) {
     key,
     mode,
     language: locale(language) || "it",
+    guide: shortcutGuide(data),
     debate: mode === "chat" && data.debate === true,
   };
 }

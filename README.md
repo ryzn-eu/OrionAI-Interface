@@ -56,7 +56,7 @@ Per verificare il gateway senza tunnel usare python3 tests/linux_gateway.py con 
 
 ## Crea app con Magicants DEV
 
-Il pulsante Crea app avvia una chat Magicants dedicata. L’anteprima esegue il componente TSX in un iframe isolato, con React e un modulo Rust compilato in WebAssembly. Le istruzioni per ricompilare il modulo sono nella prima riga di magicants/engine.rs. Il build ordinario usa il binario incluso.
+Crea app seleziona Magicants nella chat corrente. Il pulsante di invio mostra il simbolo verde di sviluppo. Le sei scorciatoie conservano la bozza e inviano solo un identificatore con il messaggio. Il server seleziona le istruzioni associate. La selezione manuale del modello o una nuova chat disattivano la scorciatoia. L’anteprima esegue il componente TSX in un iframe isolato, con React e un modulo Rust compilato in WebAssembly. Le istruzioni per ricompilare il modulo sono nella prima riga di magicants/engine.rs. Il build ordinario usa il binario incluso.
 
 La pubblicazione richiede l’account Orion e la conferma dell’autore. Il codice pubblicato è pubblico. Il progetto mantiene lo stesso URL durante gli aggiornamenti. Il componente può usare una sola chiamata a useCloudState per memorizzare un documento JSON per browser. L’anteprima è temporanea. In produzione, la pagina esterna inoltra gli aggiornamenti al Durable Object SQLite del progetto. Ogni browser conserva in localStorage un identificatore casuale che consente l’accesso ai suoi dati. Cancellandolo si perde l’accesso. Evitare dati sensibili. Limiti per progetto di 1.000 identificatori con dati e 64 KiB di JSON per identificatore. Il ritiro elimina i dati. Le modifiche allo schema richiedono compatibilità con i dati precedenti.
 

@@ -8,7 +8,7 @@ def stub(r):
  if u.endswith('/api/generate'):
   d=r.request.post_data_json
   if d['mode']!='chat':return r.fulfill(content_type='image/png' if d['mode']=='image' else 'video/mp4',body=b'fixture')
-  if d.get('dev'):
+  if d.get('shortcut')=='app':
    return r.fulfill(json={'text':'```tsx\nfunction App(){const [v,setV]=useCloudState("Test");return <button onClick={()=>setV("42")}>{v}</button>}\n```'})
   return r.fulfill(json={'text':'**Risposta** <img onerror=alert(1)>','discussion':[{'model':'test','text':'ok'}]*2})
  if u.startswith(base):return r.continue_()
@@ -34,7 +34,7 @@ with sync_playwright() as pw:
   assert not p.locator('#link,input[type=password]').count()
   assert p.locator('.brand img').evaluate('e=>e.naturalWidth>0')
   p.click('#prompts button:first-child')
-  assert p.locator('#devBadge').is_visible()
+  assert p.locator('#btnSend').get_attribute('data-shortcut')=='app'
   assert not p.locator('#modal').is_visible()
   p.fill('#cmdInput','App di test')
   p.click('#btnSend')
@@ -48,7 +48,7 @@ with sync_playwright() as pw:
   assert p.locator('.devProject iframe').get_attribute('sandbox')=='allow-scripts'
   assert p.evaluate("document.body.scrollWidth<=innerWidth+1")
   p.evaluate("document.getElementById('fresh').click()")
-  assert p.locator('#devBadge').is_hidden()
+  assert p.locator('#btnSend').get_attribute('data-shortcut')==''
   p.click('#debate')
   p.fill('#cmdInput','Progetta un timer')
   p.click('#btnSend')

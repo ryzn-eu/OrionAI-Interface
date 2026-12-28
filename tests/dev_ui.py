@@ -21,12 +21,12 @@ with sync_playwright() as pw:
         p.wait_for_timeout(450)
         if width==1280:p.click('#builder')
         else:p.locator('#prompts button').first.evaluate('b=>b.click()')
-        assert p.locator('#devBadge').is_visible() and not p.locator('#modal').is_visible()
+        assert p.locator('#btnSend').get_attribute('data-shortcut')=='app' and not p.locator('#modal').is_visible()
         assert p.inner_text('#modelName')=='Orion Magicants'
         p.fill('#cmdInput','App contatore')
         p.click('#btnSend')
         p.click('.devBar button')
-        assert calls[0]['dev'] and calls[0]['key']=='mostro'
+        assert calls[0]['shortcut']=='app' and calls[0]['key']=='mostro'
         p.wait_for_timeout(500)
         print(width,p.locator('.devProject small').inner_text())
         frame=p.frame_locator('.devProject iframe')
@@ -34,5 +34,5 @@ with sync_playwright() as pw:
         frame.get_by_text('25%',exact=True).wait_for()
         p.click('#pick')
         p.locator('#panel button').filter(has_text='Orion Magicants').click()
-        assert p.locator('#devBadge').is_hidden()
+        assert p.locator('#btnSend').get_attribute('data-shortcut')==''
         p.close()
