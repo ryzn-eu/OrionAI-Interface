@@ -1,0 +1,11 @@
+Package: orion-suite-ota
+Version: 0.2.2
+Architecture: amd64
+Priority: optional
+Section: admin
+Maintainer: Horizon <software@localhost>
+Depends: horizon-store (>= 1.6.10), systemd-sysv, init-system-helpers, python3 (>= 3.11), apt, dpkg
+Description: Aggiornamento unificato Orion OS con Orion AI
+ Applica in un'unica operazione APT Orion AI e gli aggiornamenti di Orion
+ Desktop, FileHub Pro, DocSuite e Shell presenti. Convalida i pacchetti
+ inclusi e rispetta le protezioni Snapshot di Horizon Store.

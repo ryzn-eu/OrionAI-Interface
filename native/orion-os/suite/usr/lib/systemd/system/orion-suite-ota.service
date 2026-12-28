@@ -1,0 +1,19 @@
+[Unit]
+Description=Aggiornamento unificato delle app Orion
+After=horizon-updater.service network-online.target
+Wants=network-online.target
+ConditionPathExists=/var/lib/orion-suite-ota/pending
+StartLimitIntervalSec=infinity
+StartLimitBurst=3
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /usr/lib/orion-suite-ota/apply.py
+TimeoutStartSec=infinity
+Restart=on-failure
+RestartSec=5min
+Nice=10
+UMask=0022
+
+[Install]
+WantedBy=multi-user.target

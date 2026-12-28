@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+case "$1" in
+    purge|remove)
+        rm -f /var/lib/orion-suite-ota/pending
+        deb-systemd-helper disable orion-suite-ota.service >/dev/null || true
+        if [ -d /run/systemd/system ]; then systemctl daemon-reload || true; fi
+        if [ "$1" = purge ]; then
+            deb-systemd-helper purge orion-suite-ota.service >/dev/null || true
+            rm -f /var/lib/orion-suite-ota/status.json
+            rmdir /var/lib/orion-suite-ota 2>/dev/null || true
+        fi
+        ;;
+esac

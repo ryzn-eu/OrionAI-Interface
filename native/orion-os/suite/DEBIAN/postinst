@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+[ "$1" = configure ] || exit 0
+install -d -m 0755 /var/lib/orion-suite-ota
+touch /var/lib/orion-suite-ota/pending
+deb-systemd-helper enable orion-suite-ota.service >/dev/null
+if [ -d /run/systemd/system ]; then
+    systemctl daemon-reload
+    # APT is still running. Queue the job after Horizon releases both locks.
+    systemctl --no-block start orion-suite-ota.service
+fi
