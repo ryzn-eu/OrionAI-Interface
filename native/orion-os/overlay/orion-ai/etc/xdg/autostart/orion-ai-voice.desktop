@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Orion AI · Richiamo locale
+Exec=/usr/bin/orion-ai --background
+TryExec=/usr/bin/orion-ai
+NoDisplay=true
+Terminal=false

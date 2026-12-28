@@ -1,0 +1,11 @@
+Orion AI 0.2.2, Orion OS, Python 3.13
+Sorgente del client classico e protocollo delle richieste
+https://github.com/ryzn-eu/OrionAI-Interface/commit/7afefe5de7379d68e85f4c5568c57d99ba4eeb28
+Il pannello di sistema usa il servizio Orion AI come ospite. Le credenziali del browser rimangono nel browser.
+Informativa completa https://orion-ai.it/it/#privacy
+Il riconoscimento vocale e la lettura vengono eseguiti localmente. Solo il testo inviato dall'utente passa al servizio di chat. Un secondo clic sull’icona o un clic esterno nasconde il pannello. La puntina lo mantiene sopra le altre finestre. Quando la disattivi il pannello si nasconde. Per terminare il processo scegliere Esci da Orion AI.
+Vosk API e modelli • /usr/share/orion/NOTICE.txt e Apache-2.0.txt
+ONNX Runtime 1.32.0 • /usr/lib/orion-ai/onnxruntime/LICENSE e ThirdPartyNotices.txt
+Voce Kokoro 82M · im_nicola • /usr/lib/orion-ai/VOICE-LICENSE.txt
+https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX
+La voce neurale richiede Python 3.13. Se non è disponibile Orion prova la voce di sistema.

@@ -1,0 +1,8 @@
+#!/bin/sh
+set -e
+if [ "$1" = configure ]; then
+ update-alternatives --install /usr/bin/x-terminal-emulator x-terminal-emulator /usr/bin/orion-shell 90
+ if [ -z "${2:-}" ]; then update-alternatives --set x-terminal-emulator /usr/bin/orion-shell; fi
+ if command -v update-desktop-database >/dev/null 2>&1; then update-desktop-database /usr/share/applications || :; fi
+ if command -v gtk-update-icon-cache >/dev/null 2>&1; then gtk-update-icon-cache -f /usr/share/icons/hicolor 2>/dev/null || :; fi
+fi

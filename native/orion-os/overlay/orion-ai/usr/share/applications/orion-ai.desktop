@@ -1,0 +1,23 @@
+[Desktop Entry]
+Type=Application
+Name=Orion AI
+GenericName=Assistente di sistema
+Comment=Chat, comandi vocali e app di Orion OS
+Exec=/usr/bin/orion-ai
+Icon=orion-ai
+Terminal=false
+StartupWMClass=orion-ai
+Categories=Network;Chat;Utility;
+Actions=New;Full;Classic;
+
+[Desktop Action New]
+Name=Nuova chat
+Exec=/usr/bin/orion-ai --new
+
+[Desktop Action Full]
+Name=Orion AI sul web
+Exec=/usr/bin/orion-ai --web
+
+[Desktop Action Classic]
+Name=Chat classica
+Exec=/usr/bin/orion-ai --classic

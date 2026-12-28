@@ -1,0 +1,37 @@
+* { color:#f3f5ff; font-family:"Manrope"; font-size:14px; background:transparent; border:0px; }
+QFrame#card {background:qlineargradient(x1:0,y1:0,x2:0.98,y2:1,stop:0 #162443,stop:0.34 #111932,stop:0.82 #10162c,stop:1 #221c42);border-radius:24px;border:1px solid #5b628e;}
+QLabel#brand {font-size:17px;font-weight:800;}
+QLabel#over {font-size:11px;letter-spacing:1.6px;font-weight:800;color:#9daedb;}
+QLabel#hero {font-size:25px;font-weight:800;letter-spacing:-0.6px;}
+QLabel#hint, QLabel#note {font-size:13px;color:#b1bfdb;font-weight:500;}
+QLabel#note {font-size:11px;}
+QLabel#title {font-size:15px;font-weight:700;}
+QLabel#answer {font-size:15px;font-weight:500;}
+QLabel#user {font-weight:600;background:#363465;border:1px solid #514f88;border-radius:16px;padding:12px;}
+QLabel#badge {font-size:12px;font-weight:800;color:#93e5ff;}
+QLabel#status {font-size:13px;font-weight:600;color:#b8c5f7;}
+QPushButton, QToolButton { font-weight:700; font-size:13px; padding:6px;border-radius:10px;}
+QPushButton:hover, QToolButton:hover {background:#323f64;}
+QPushButton#row {text-align:left;background:#1c2847;border:1px solid #304268;padding:9px;border-radius:15px;}
+QPushButton#row:hover {background:#26365a;border-color:#659de6;}
+QPushButton#start {color:#b4edff;border:1px solid #515d8e;background:#2c345d;padding:7px 12px;border-radius:14px;}
+QPushButton#start:hover {background:#344a81;}
+QPushButton#send {background:qlineargradient(x1:0,y1:0,x2:1,y2:0.9,stop:0 #70deff,stop:1 #9682ff);border-radius:17px;}
+QPushButton#send:hover {background:#adcdff;}
+QPushButton#listen {background:#773b74;border-radius:17px;}
+QFrame#composer {background:#202845;border:1px solid #576891;border-radius:18px;}
+QFrame#context {background:#1b3050;border:1px solid #31597c;border-radius:12px;}
+QFrame#line{background:#324164;}
+QPlainTextEdit {font-size:15px;selection-background-color:#6253ab;}
+QPlainTextEdit#review,QLineEdit {border:1px solid #3c537e;border-radius:12px;background:#0e172f;padding:10px;font-size:14px;}
+QMenu {background:#1c2440;border:1px solid #475681;padding:6px;border-radius:11px;}
+QMenu::item {padding:8px 18px;border-radius:7px;}
+QMenu::item:selected {background:#404578;}
+QToolTip {color:white;background:#202847;padding:6px;border:1px solid #465283;}
+QScrollBar:vertical {background:transparent;width:5px;margin:0;}
+QScrollBar::handle:vertical {background:#4b5984;border-radius:2px; min-height:22px;}
+QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical{height:0;}
+QScrollBar::add-page:vertical,QScrollBar::sub-page:vertical{background:transparent;}
+
+QPushButton#pin:checked {background:#9ee7ff;color:#101735;font-weight:800;font-size:12px;padding:2px;}
+QPushButton#pin:checked:hover {background:#c9f4ff;}

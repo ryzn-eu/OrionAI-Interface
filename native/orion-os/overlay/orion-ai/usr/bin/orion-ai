@@ -1,0 +1,10 @@
+#!/bin/sh
+if [ "$(id -u)" = 0 ]; then
+ echo "Orion AI richiede una sessione utente." >&2
+ exit 1
+fi
+if [ "${1:-}" = --classic ]; then
+ shift
+ exec /usr/bin/java -cp '/usr/share/orion/*:/usr/share/orion' ai.orion.DesktopKt "$@"
+fi
+exec /usr/bin/python3 -Es /usr/lib/orion-ai/panel.py "$@"

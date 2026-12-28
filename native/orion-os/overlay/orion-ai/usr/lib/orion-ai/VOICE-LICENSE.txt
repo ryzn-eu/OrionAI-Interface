@@ -1,0 +1,6 @@
+Kokoro-82M v1.0, Hexgrad. Italian male voice im_nicola.
+ONNX quantization, tokenizer and voice data from onnx-community,
+release 1939ad2a8e416c0acfeecc08a694d14ef25f2231. Unmodified.
+https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX
+https://huggingface.co/hexgrad/Kokoro-82M
+Apache License 2.0. See /usr/share/orion/Apache-2.0.txt.

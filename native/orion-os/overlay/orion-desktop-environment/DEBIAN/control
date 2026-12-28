@@ -1,0 +1,14 @@
+Package: orion-desktop-environment
+Version: 1.0.57
+Installed-Size: 5240
+Section: x11
+Priority: optional
+Architecture: all
+Maintainer: S.B Horizon Italia
+Depends: ca-certificates, tzdata, python3, python3-pyqt6, python3-tk, python3-pil, python3-pil.imagetk, python3-dbus-next, xfwm4 | xfwm4-gl, xfce4-settings, wmctrl, dbus-x11, dbus-daemon, xauth, util-linux, x11-utils, iproute2, iputils-ping, libglib2.0-bin, xdg-utils, librsvg2-bin, libx11-6, libxcomposite1, libxext6, libxi6, playerctl, pulseaudio-utils, network-manager, bluez, apt, dpkg, pkexec, shared-mime-info, libxcb-cursor0, xdotool, python3-dbus, innoextract, 7zip, msitools, cabextract, unshield, python3-pefile, icoutils, xserver-xephyr
+Recommends: orion-ai (>= 0.2.2), libvulkan1, geoclue-2.0, xfce4-terminal, xfce4-taskmanager, xfce4-power-manager, xfce4-screensaver, pavucontrol, blueman, network-manager-gnome, mate-polkit | policykit-1-gnome | lxpolkit
+Suggests: aapt, weston, lxc, waydroid, wine, winbind, horizon-id (>= 1.2.0), orion-archive, orion-play, orionplay-ps, orion-santa
+Description: Orion Desktop Environment for OrionOS and Debian X11
+ Native Horizon shell, radial Bloom launcher, floating glass panels,
+ application and workspace management, and Linux control popups.
+ Installs a separate Xorg session and preserves the existing desktop.

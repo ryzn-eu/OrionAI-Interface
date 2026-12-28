@@ -1,0 +1,12 @@
+Package: orion-ai
+Version: 0.2.2
+Architecture: amd64
+Installed-Size: 313424
+Section: utils
+Priority: optional
+Maintainer: Horizon <software@localhost>
+Depends: libxi6, libx11-6, python3-numpy, libstdc++6, libgcc-s1, libc6, ca-certificates, python3 (>= 3.9), python3-pyqt6, python3-gi, gir1.2-glib-2.0, libglib2.0-bin, xdg-utils, pulseaudio-utils, espeak-ng, default-jre | java17-runtime, libxcb-cursor0
+Recommends: playerctl, python3-pymupdf
+Description: Orion AI system assistant for Orion OS
+ Integrated desktop chat, voice input, application launcher and local context.
+ Includes the classic Horizon Orion AI client.

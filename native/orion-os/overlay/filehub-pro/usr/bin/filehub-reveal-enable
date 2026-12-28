@@ -1,0 +1,69 @@
+#!/usr/bin/python3
+import os, sys, time, signal, subprocess, tempfile, shutil
+from pathlib import Path
+from gi.repository import Gio, GLib
+if os.getuid()==0: sys.exit('Eseguire senza sudo nella sessione grafica.')
+H=Path.home(); D=Path(os.environ.get('XDG_DATA_HOME') or H/'.local/share'); C=Path(os.environ.get('XDG_CONFIG_HOME') or H/'.config')
+old=D/'orion-filehub-integration/filemanager.py'; new='/usr/share/filehub-pro/filemanager_dbus.py'; name='org.freedesktop.FileManager1'
+backup=Path(os.environ.get('XDG_STATE_HOME') or H/'.local/state')/'filehub-pro'/('reveal-backup-'+str(time.time_ns())); backup.mkdir(parents=True,mode=0o700)
+def put(p,content):
+    p.parent.mkdir(parents=True,exist_ok=True)
+    if p.exists() or p.is_symlink():
+        shutil.copy2(p,backup/str(len(list(backup.iterdir()))),follow_symlinks=False)
+    fd,tmp=tempfile.mkstemp(dir=p.parent,prefix='.filehub-');
+    with os.fdopen(fd,'w') as f:f.write(content)
+    os.replace(tmp,p)
+keys=[k for k in ('DISPLAY','WAYLAND_DISPLAY','XAUTHORITY','XDG_CURRENT_DESKTOP','XDG_SESSION_TYPE') if os.environ.get(k)]
+if keys:
+    subprocess.run(['dbus-update-activation-environment',*keys],check=False)
+service='[D-BUS Service]\nName='+name+'\nExec=/usr/bin/python3 '+new+'\n'
+# Existing local integration from Orion is retained as a compatibility entry point.
+if old.is_file() and not old.is_symlink():
+    put(old,'import os\nos.execv("/usr/bin/python3", ["/usr/bin/python3", '+repr(new)+'])\n')
+service_dir=D/'dbus-1/services'
+if service_dir.is_dir():
+    for p in service_dir.glob('*.service'):
+        if p.name!=name+'.service' and 'Name='+name in p.read_text(errors='replace').splitlines():
+            shutil.move(p,backup/('service-'+p.name))
+put(service_dir/(name+'.service'),service)
+runtime=os.environ.get('XDG_RUNTIME_DIR')
+if runtime:
+    rd=Path(runtime)/'dbus-1/services'; put(rd/(name+'.service'),service)
+put(C/'autostart/orion-filehub-dbus.desktop','[Desktop Entry]\nType=Application\nName=FileHub D-Bus Integration\nExec=/usr/bin/python3 '+new+'\nTerminal=false\nNoDisplay=true\n')
+subprocess.run(['xdg-mime','default','filehub-pro.desktop','inode/directory'],check=False)
+bus=Gio.bus_get_sync(Gio.BusType.SESSION,None)
+def call(method,signature=None,values=None,out=None):
+    return bus.call_sync('org.freedesktop.DBus','/org/freedesktop/DBus','org.freedesktop.DBus',method,GLib.Variant(signature,values) if signature else None,GLib.VariantType.new(out) if out else None,Gio.DBusCallFlags.NONE,5000,None).unpack()
+def owner():
+    try:return call('GetNameOwner','(s)',(name,),'(s)')[0]
+    except GLib.Error:return None
+try:call('ReloadConfig')
+except GLib.Error:pass
+who=owner()
+if who:
+    pid=call('GetConnectionUnixProcessID','(s)',(who,),'(u)')[0]
+    try:args=Path('/proc',str(pid),'cmdline').read_bytes().split(b'\0');args=[os.fsdecode(a) for a in args]; exe=Path(os.readlink('/proc/'+str(pid)+'/exe')).name.lower()
+    except OSError:sys.exit('Il servizio è cambiato: ripetere il comando.')
+    if str(old) in args or new in args or exe=='thunar':
+        os.kill(pid,signal.SIGTERM)
+        for _ in range(50):
+            if owner()!=who:break
+            time.sleep(.1)
+    else:sys.exit('FileManager1 occupato da un servizio non riconosciuto; configurazione salvata. Chiudere la sessione e riaprire.')
+log=backup/'activation.log'
+with log.open('w') as f:
+    proc=subprocess.Popen(['/usr/bin/python3',new],start_new_session=True,stdin=subprocess.DEVNULL,stdout=f,stderr=f)
+for _ in range(50):
+    who=owner()
+    if who:
+        pid=call('GetConnectionUnixProcessID','(s)',(who,),'(u)')[0]
+        try:args=Path('/proc',str(pid),'cmdline').read_bytes().split(b'\0')
+        except OSError:args=[]
+        if os.fsencode(new) in args:
+            try:
+                v=bus.call_sync(name,'/org/freedesktop/FileManager1','org.horizon.FileHub.Reveal','Version',None,GLib.VariantType.new('(s)'),Gio.DBusCallFlags.NONE,3000,None).unpack()[0]
+            except GLib.Error: v=''
+            if v=='1.0.14':
+                print('FileHub ShowItems attivo: versione',v,'PID',pid,'Backup:',backup);sys.exit(0)
+    time.sleep(.1)
+sys.exit('Attivazione non verificata. Log: '+str(log)+'; provare dopo un nuovo accesso.')
