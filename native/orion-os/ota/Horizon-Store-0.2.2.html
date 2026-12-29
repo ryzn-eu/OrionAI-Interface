@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://auramusic-hrz-default-rtdb.europe-west1.firebasedatabase.app; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<title>Orion OS 0.2.2 · Campi per Horizon Store</title>
+<title>Orion OS 0.2.2 · Registro di Horizon Store</title>
 <style>
 *{box-sizing:border-box}
 :root{--ink:#17243f;--sub:#4c607a;--blue:#1749ad;--line:#d8e1ee;--bg:#f4f7fc;--green:#006444;--paper:#fff}
@@ -84,14 +84,14 @@ footer{padding:18px 4px 0}
 <div class="grid">
 <div>
 <section>
-<h2>Campi da copiare nel CMR</h2>
-<p class="intro">Apri <strong>Repo automatici → Nuova app</strong>. Inserisci una sola scheda.</p>
+<h2>Dati già presenti nel registro</h2>
+<p class="intro">Il modulo registra una sola suite. Puoi controllare qui i valori già compilati.</p>
 <div id="mainFields"></div>
 <div class="policy">
 <p><span class="box on" aria-hidden="true">✓</span>Installa anche se assente <b class="yes">Sì</b></p>
 <p><span class="box" aria-hidden="true"></span>Registra nuove app nel Bloom <b>No</b></p>
 </div>
-<p class="intro" style="margin:12px 0 0">Lascia vuoto <strong>URL icona</strong>. Il CMR ricava ID e versione dall’archivio selezionato.</p>
+<p class="intro" style="margin:12px 0 0">Il campo <strong>URL icona</strong> rimane vuoto. Il CMR legge ID e versione dal registro.</p>
 </section>
 <section>
 <h2>Dati dell’archivio</h2>
@@ -102,14 +102,15 @@ footer{padding:18px 4px 0}
 </div>
 <aside>
 <section>
-<h2>Come inoltrare l’aggiornamento</h2>
+<h2>Registrazione automatica</h2>
+<p class="intro">Sul PC che gestisce gli aggiornamenti di Orion OS 22.</p>
+<a class="download" href="https://github.com/ryzn-eu/OrionAI-Interface/raw/4d8136393db4be973af2288018befc16eeda3270/Canale-Horizon-0.2.2.zip" rel="noreferrer" target="_blank">Scarica il modulo CMR · 103 kB</a>
 <ol>
-<li>Seleziona l’OEX locale e premi <strong>Salva app nel repo</strong>. Conserva Kernel Shield 1.1.3 e gli altri aggiornamenti attivi.</li>
-<li>Firma con la chiave di produzione già in uso. Nel CMR desktop scegli <strong>Esporta repo firmato + OEX configurazione</strong>.</li>
-<li>Nel CMS pubblica il <strong>manifest firmato</strong> sul canale esistente. Nel flusso manuale carica solo <code>horizon-updates.json</code> nel nodo <code>/horizonStore/v1/ota/manifest</code>.</li>
-<li>Verifica il canale. I PC configurati controllano gli aggiornamenti all’avvio e poi circa ogni cinque minuti.</li>
+<li>Estrai lo ZIP e apri <strong>Orion Shell → Esegui script → Apri-CMR-Orion.sh</strong>. Il modulo salva le schede e preserva Kernel Shield.</li>
+<li>Con la chiave di produzione e Google Cloud CLI autorizzata scegli <strong>Firma e pubblica</strong>.</li>
+<li>Se l’invio passa dal tuo CMS, scegli <strong>Firma ed esporta</strong> e pubblica il file <code>horizon-updates.json</code> senza modificarlo.</li>
 </ol>
-<div class="aside">La revisione deve superare quella attiva. Il salvataggio locale della scheda non avvia la distribuzione.</div>
+<div class="aside">Il registro è già compilato. La distribuzione inizia solo dopo la pubblicazione del manifest firmato.</div>
 </section>
 <section id="checks">
 <h2>Controlla la pubblicazione</h2>

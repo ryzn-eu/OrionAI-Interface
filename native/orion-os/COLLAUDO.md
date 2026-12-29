@@ -24,6 +24,12 @@ Il server di prova ha registrato due letture del manifest e un solo download OEX
 - Il CMR ha esportato in un profilo temporaneo una nuova revisione firmata con una chiave di test. Il verificatore originale ha accettato il manifest aggiornato. I test includono chiave diversa o assente, modifica concorrente, doppioni, schede di manutenzione, archivio alterato, versione superiore, applicazioni assenti e pacchetti bloccati.
 - La [scheda per il gestore](ota/) è stata verificata su sei larghezze in Chromium. I dieci pulsanti di copia hanno restituito i valori attesi. Il controllo ha verificato la firma del canale pubblico e rifiutato un contenuto alterato, una firma errata e una revisione arretrata.
 
+## Verifica del registro automatico del 29 dicembre 2026
+
+Il registro firmato letto da Firebase conteneva Kernel Shield 1.1.3, revisione `1797609028531`. I link degli OEX sono stati controllati dal verificatore Horizon e il file della suite corrispondeva all’archivio collaudato. Lo script scaricato da GitHub è stato avviato anche senza JSON e senza pacchetto locale. In un profilo isolato il CMR originale ha letto due voci, il kernel e la suite. Il registro e la bozza generati coincidevano byte per byte con quelli della release.
+
+Il test di pubblicazione ha usato una chiave separata e un servizio Firebase simulato. Ha verificato la firma, la corrispondenza della revisione, le risposte HTTP 403 e 412, la rilettura e un secondo avvio senza scritture duplicate. Nessun test ha effettuato operazioni di scrittura sul canale reale.
+
 ## Ricostruzione
 
 Esegui i comandi da `native/orion-os` su Debian 13 con Python 3.11 o successivo, Java 17 o successivo, curl, dpkg-deb e unsquashfs. Il client vocale compreso nei pacchetti usa Python 3.13. Lo script controlla l’impronta di `core.squashfs` di Orion OS 22 del 20 dicembre 2026 e le dipendenze elencate in `assets.lock.json`. Usa le liste di proprietà dpkg per conservare i file delle applicazioni originali e vi applica le modifiche di `overlay`.
