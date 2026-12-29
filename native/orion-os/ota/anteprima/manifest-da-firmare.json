@@ -1,0 +1,31 @@
+{
+  "expires": 1829145028,
+  "packages": [
+    {
+      "arch": "all",
+      "icon": "",
+      "install_if_missing": true,
+      "name": "orion-kernel-shield-dirtywrap",
+      "package": "orion-kernel-shield-dirtywrap",
+      "sha256": "f15bd7b229768a02be4049248a0a11b6afdd123fe4b36b89c39ad75c9f21bf38",
+      "show_in_bloom": false,
+      "size": 2808,
+      "url": "https://raw.githubusercontent.com/ryzn-eu/AuraEU/refs/heads/main/OrionOs/OrionKernelShield-DirtyWrap_1.1.3_all.oex",
+      "version": "1.1.3"
+    },
+    {
+      "package": "orion-suite-ota",
+      "version": "0.2.2",
+      "arch": "amd64",
+      "name": "Orion OS · Assistente e aggiornamento unificato",
+      "url": "https://github.com/ryzn-eu/OrionAI-Interface/raw/e652bf80b7d323a9c81e66cd1f4481c05c864598/OrionSuite-OTA_0.2.2_amd64.oex",
+      "icon": "",
+      "sha256": "37890d0b0ca3260a3e0463f087255e05acfb1ba7c85f6e3229a7cf84a878ad4e",
+      "size": 169851072,
+      "install_if_missing": true,
+      "show_in_bloom": false
+    }
+  ],
+  "revision": 1797609028532,
+  "schema": 1
+}
