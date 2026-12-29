@@ -159,6 +159,16 @@ def export(snapshot, key, parent):
     au.atomic_json(dest/'horizon-updates.json',env,0o600)
     return dest
 
+def start_folder():
+    home=Path.home()
+    try:
+        folder=subprocess.check_output(['/usr/bin/xdg-user-dir','DOWNLOAD'], text=True, timeout=3).strip()
+        if folder and Path(folder).is_absolute() and Path(folder).is_dir() and Path(folder)!=home:
+            return Path(folder)
+    except (OSError,subprocess.SubprocessError):
+        pass
+    return next((home/n for n in ('Downloads','Scaricati','Download') if (home/n).is_dir()),home)
+
 def main():
     from tkinter import filedialog, messagebox
     tk=cmr.tk
@@ -167,7 +177,9 @@ def main():
     root.withdraw()
     try:
         require(os.geteuid()!=0,'Avvia come utente normale, senza sudo.')
-        chosen=filedialog.askopenfilename(parent=root,title='Seleziona il PEM originale di Kernel Shield 1.1.3',filetypes=[('Chiave originale','*.pem *.PEM *.key'),('Tutti i file','*')])
+        chosen=filedialog.askopenfilename(parent=root, initialdir=str(start_folder()),
+            title='Scegli il PEM privato di Kernel Shield 1.1.3 · tutti i file',
+            filetypes=[('Tutti i file','*'),('Chiave originale','*.pem *.PEM *.key')])
         if not chosen:return
         key=Path(chosen)
         root.geometry('580x165')
