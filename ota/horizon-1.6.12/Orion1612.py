@@ -121,6 +121,37 @@ def is_original(path):
     except (OSError,ValueError,subprocess.TimeoutExpired):
         return False
 
+def select_key(home):
+    try:
+        import tkinter as tk
+        from tkinter import filedialog,messagebox
+    except ImportError:
+        return None
+    root=None
+    try:
+        root=tk.Tk()
+        root.withdraw()
+        root.attributes('-topmost',True)
+        directory=next((home/n for n in ('Scaricati','Downloads','Download') if (home/n).is_dir()),home)
+        while True:
+            chosen=filedialog.askopenfilename(parent=root,initialdir=str(directory),
+                title='Horizon · Seleziona il PEM originale e premi Apri',
+                filetypes=[('Tutti i file','*'),('Chiavi PEM',('*.pem','*.PEM','*.key'))])
+            check(chosen,'Annullato. Nessun aggiornamento inviato.')
+            path=Path(chosen)
+            if is_original(path):return path
+            directory=path.parent
+            if not messagebox.askretrycancel('Horizon · Firma non riconosciuta',
+                    'Scegli il PEM privato originale di Horizon. Il file selezionato non corrisponde alla chiave pubblica del canale oppure è protetto da una passphrase.',
+                    parent=root):
+                raise Stop('Annullato. Nessun aggiornamento inviato.')
+    except tk.TclError:
+        return None
+    finally:
+        if root is not None:
+            try:root.destroy()
+            except tk.TclError:pass
+
 def signing_key():
     home=Path.home()
     # Only conventional CMR paths and exact filenames, never upload any key.
@@ -128,8 +159,10 @@ def signing_key():
                    home/'Downloads',home/'Download',home/'Documenti',home/'Desktop',home/'Scrivania',home):
         key=folder/'signing.pem'
         if is_original(key):return key
-    info('Firma locale non trovata. Il vecchio ZIP contiene solo la firma della Suite 0.2.2.')
-    answer=input('Trascina qui il PEM originale del CMR oppure premi Invio per annullare: ').strip()
+    info('Scegli il PEM originale nella finestra e premi Apri. La chiave resta sul PC.')
+    selection=select_key(home)
+    if selection is not None:return selection
+    answer=input('Finestra non disponibile. Incolla il percorso completo del file PEM oppure premi Invio per annullare: ').strip()
     check(answer,'Nessuna pubblicazione. Serve la chiave originale sul PC amministrativo.')
     path=Path(answer).expanduser()
     if not path.is_file():
